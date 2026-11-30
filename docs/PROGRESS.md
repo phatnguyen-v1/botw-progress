@@ -23,6 +23,30 @@ Where the project stands, what was learned along the way, and what's next. Updat
    (`IsGet_MemoryPhoto_NNN`, positions not found yet), Hestu.
 4. Interface translations (`web/i18n/<code>.json`; only English so far, game text is already in every language).
 
+### Plan: open issues (one PR, one commit per step, checked in the app before the next)
+1. **Stacked markers** (in progress, not from an issue): markers on top of each other (a chest on a Korok's
+   rock, a quest next to a shrine) can't all be clicked. A click gathers every marker within ~16 px, across map,
+   quest and outfit markers: one alone opens its own popup, several open one list with a row each that expands
+   to the details, and the hovered or open row lights up its marker. `stackable()` / `stackClick()` in
+   `web/app.js`, `.stack` styles, `stack.title`. To check: Korok + chest spots, quest starts at shrines, outfit
+   ★ over a chest, the phone view, popups at every zoom.
+2. **Portable mode** (#6): a `portable.txt` next to the exe makes `paths.DATA` the exe's folder (assets,
+   config, log, webview profile). No change without the file. README section; Settings shows where data lives.
+3. **Place names on the map** (#3, second half): the 164 `locations` (plus shrine, tower and Divine Beast
+   names) as text labels from a zoom level on (Leaflet tooltips, `permanent`, collision-light: only bigger
+   places at mid zoom). Off/on in the legend, kept in `ui` prefs; hidden in spoiler-free mode for places not
+   visited.
+4. **Mini map** (#5): in the app window, a button that shrinks it to ~360×360, keeps it on top
+   (`window.on_top`, `resize`, `move` through a new `/api/window` POST), hides the side panel and follows
+   Link; the same button restores size and position. Remembers the mini size/corner. Browser and Linux builds:
+   button hidden (no window control there).
+5. **Korok hints** (#3, first half): only 260 of 900 Koroks have a type (`IsHiddenKorokLiftAppear`).
+   Find the rest from the hidden Korok's links in the placement data (`LinkTagAnd` / `LinkTagOr` and the
+   actors they point to: balloons, flower trails, rock circles, race blocks, offering plates, ...), like
+   totk-progress's `HIDE_TYPES`. Bumps `DATA_VERSION`. May turn into its own PR if it gets big.
+6. **Voice notes** (#4): ask the reporter what they mean; if it's the captured memories, a layer from
+   `IsGet_MemoryPhoto_NNN` once their positions are found.
+
 ## v0.3.1 (2026-11-13): map tiles as image/webp
 
 - `send_file` takes the type from a fixed table (`CONTENT_TYPES`) for the files the page loads, then
