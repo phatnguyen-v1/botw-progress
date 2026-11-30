@@ -112,6 +112,16 @@ def placed_actors(rf, log=print):
     return objs
 
 
+def place_kind(m):
+    """What sort of place a location is, for the zoom level its name shows from on the map (web/app.js LABEL_TIER):
+    the marker's icon (Village, Castle, Hatago = stable, Labo, CheckPoint, StartPoint; Kingdom = the one icon-less
+    marker, "Hyrule Kingdom"), or for the plain name pointers 'Spot' (ShowLevel 4) / 'Detail' (8: the castle's rooms,
+    small bridges), as the game shows them when zoomed in."""
+    if 'ShowLevel' in m or 'PointerType' in m:
+        return 'Detail' if (m.get('ShowLevel') or 0) > 4 else 'Spot'
+    return m.get('Icon') or 'Kingdom'
+
+
 def korok_kind(o):
     p = o.get('!Parameters', {})
     if p.get('IsHiddenKorokLiftAppear'):
@@ -171,7 +181,7 @@ def build(extracted, out=OUT, lang='USen', log=print):
         elif (icon in PLACE_ICONS) and sf.startswith('Location_') and sf in flags:
             seen.add(sf)
             data['locations'].append({'internal_name': mid, 'display_name': name, 'position': p,
-                                      'completion_hash': crc(sf)})
+                                      'completion_hash': crc(sf), 'kind': place_kind(m)})
     # a Divine Beast marker moves with the beast; the location marker with Clear_ is the one that counts
     data['shrines'].sort(key=lambda o: o['internal_name'])
     data['towers'].sort(key=lambda o: o['internal_name'])

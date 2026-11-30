@@ -27,6 +27,7 @@
   "legend.hint": "Click a marker for details",
   "legend.show": "Show on map",
   "legend.hide": "Hide from map",
+  "legend.names": "Place names",
   "mystery.toggle": "Spoiler-free: show what you haven't found as ?",
   "mystery.hint": "Hides the type, name and contents of everything you haven't found yet",
   "mystery.label": "Undiscovered",

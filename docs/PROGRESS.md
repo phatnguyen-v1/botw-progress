@@ -32,10 +32,13 @@ Where the project stands, what was learned along the way, and what's next. Updat
    ★ over a chest, the phone view, popups at every zoom.
 2. **Portable mode** (#6): a `portable.txt` next to the exe makes `paths.DATA` the exe's folder (assets,
    config, log, webview profile). No change without the file. README section; Settings shows where data lives.
-3. **Place names on the map** (#3, second half): the 164 `locations` (plus shrine, tower and Divine Beast
-   names) as text labels from a zoom level on (Leaflet tooltips, `permanent`, collision-light: only bigger
-   places at mid zoom). Off/on in the legend, kept in `ui` prefs; hidden in spoiler-free mode for places not
-   visited.
+3. **Place names on the map** (#3, second half): the `locations` (plus shrine, tower and Divine Beast
+   names) as text under their spot, in tiers by zoom: villages, the castle and the Divine Beasts from -0.75;
+   stables, labs, towers and other icon places from 0.5; shrines and the game's name pointers (`ShowLevel` 4)
+   from 1.5; castle rooms and small bridges (`ShowLevel` 8) from 2.5. `build_mapdata.place_kind` gives each
+   location its `kind` (`DATA_VERSION` 5). `renderLabels()`: non-interactive markers in their own pane under
+   the marker pane, `LABEL_ZOOM` / `LABEL_TIER`, `.place` styles. "Place names" in the legend (key `names` in
+   the `off` / `known` prefs, on by default); in spoiler-free mode only places visited or found are named.
 4. **Mini map** (#5): in the app window, a button that shrinks it to ~360×360, keeps it on top
    (`window.on_top`, `resize`, `move` through a new `/api/window` POST), hides the side panel and follows
    Link; the same button restores size and position. Remembers the mini size/corner. Browser and Linux builds:

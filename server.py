@@ -41,7 +41,7 @@ CONTENT_TYPES = {
     '.jpg': 'image/jpeg', '.ico': 'image/x-icon',
 }
 # Bump when build_mapdata's output changes: existing installs then rebuild the map data (not the tiles).
-DATA_VERSION = 4   # 3: outfits.json, 4: outfit pictures
+DATA_VERSION = 5   # 3: outfits.json, 4: outfit pictures, 5: location kinds (place names)
 
 
 def have_assets():

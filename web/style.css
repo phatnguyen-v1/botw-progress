@@ -64,6 +64,8 @@ select, input[type=search] {
 .check.mystery { padding: 6px 8px 2px; }
 .unk-ico { width: 22px; height: 22px; border-radius: 50%; background: #3a3f46; border: 1.5px solid #c9c2ae; color: #f1ead6;
   font-weight: 800; font-size: 13px; line-height: 19px; text-align: center; justify-self: center; }
+.names-ico { width: 24px; height: 22px; display: grid; place-items: center; font: 700 13px/1 Georgia, serif; color: #f6efdc;
+  text-shadow: 0 0 2px #000, 0 0 3px #000; }
 .mystery-note { color: var(--muted); font-size: 11.5px; margin: 2px 8px 0; line-height: 1.4; }
 
 .update { display: flex; align-items: center; gap: 8px; margin-top: 8px; padding: 6px 6px 6px 10px; border-radius: 8px;
@@ -135,8 +137,20 @@ select, input[type=search] {
   font-size: 10px; line-height: 8px; text-align: center; border-radius: 50%;
   background: #6fd3c2; color: #0b1a0b; font-weight: 700;
 }
-.loc-label { color: #fff; font-size: 11px; white-space: nowrap; text-shadow: 0 0 3px #000, 0 0 2px #000;
-  pointer-events: none; transform: translate(-50%, -50%); width: auto !important; height: auto !important; }
+/* place names (renderLabels in app.js): centred just under where the marker sits, which grows with --s; a dark halo
+   keeps them readable on light snow and sand as well as on dark forest. Each tier shows from its own zoom on. */
+.leaflet-labels-pane, .place { pointer-events: none !important; }
+.place { display: none; }
+#map.lt1 .place.t1, #map.lt2 .place.t2, #map.lt3 .place.t3, #map.lt4 .place.t4 { display: block; }
+.place span {
+  position: absolute; left: 0; top: calc(11px * var(--s) + 1px); transform: translateX(-50%);
+  white-space: nowrap; color: #f6efdc; font-weight: 600; letter-spacing: .01em;
+  font-size: calc(9px + 2px * var(--s)); line-height: 1.15;
+  text-shadow: 0 0 2px #000, 0 0 3px #000, 0 1px 2px rgba(0, 0, 0, .9);
+}
+.place.t1 span { font-size: calc(11px + 3px * var(--s)); font-weight: 700; color: #fff6dd; letter-spacing: .03em; }
+.place.t2 span { font-size: calc(10px + 2px * var(--s)); }
+.place.t4 span { color: #e2dccb; font-weight: 500; }
 
 .leaflet-container { font: inherit; }
 .leaflet-popup-content-wrapper, .leaflet-popup-tip { background: var(--panel); color: var(--text); border: 1px solid var(--line); }
