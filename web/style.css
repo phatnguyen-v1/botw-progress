@@ -142,6 +142,7 @@ select, input[type=search] {
 .leaflet-labels-pane, .place { pointer-events: none !important; }
 .place { display: none; }
 #map.lt1 .place.t1, #map.lt2 .place.t2, #map.lt3 .place.t3, #map.lt4 .place.t4 { display: block; }
+#map .place.hid { display: none !important; }   /* overlaps a bigger name at this zoom (declutterLabels) */
 .place span {
   position: absolute; left: 0; top: calc(11px * var(--s) + 1px); transform: translateX(-50%);
   white-space: nowrap; color: #f6efdc; font-weight: 600; letter-spacing: .01em;

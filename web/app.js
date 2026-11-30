@@ -222,6 +222,7 @@ const scaleIcons = () => {
   map.getContainer().style.setProperty('--s', s);
   // which place names show (style.css: #map.lt<n> shows .place.t<n>)
   LABEL_ZOOM.forEach((from, i) => map.getContainer().classList.toggle('lt' + (i + 1), z >= from));
+  declutterLabels();
 };
 // ---------- place names ----------
 // Text on the map, like the game's own map: the big places from mid zoom, the rest as you zoom in (tier n shows from
@@ -250,10 +251,36 @@ function renderLabels() {
       const n = typeof tier === 'function' ? tier(o) : tier;
       // spoiler-free: a place not visited or found yet keeps its name to itself, like its ? marker
       if (!n || !o.display_name || (state.mystery && !d[i] && !f[i])) return;
-      labelLayer.addLayer(L.marker(toLatLng(o.position), { pane: 'labels', interactive: false, keyboard: false,
-        icon: L.divIcon({ className: `place t${n}`, html: `<span>${esc(tData(o.display_name))}</span>`, iconSize: [0, 0] }) }));
+      const m = L.marker(toLatLng(o.position), { pane: 'labels', interactive: false, keyboard: false,
+        icon: L.divIcon({ className: `place t${n}`, html: `<span>${esc(tData(o.display_name))}</span>`, iconSize: [0, 0] }) });
+      m._tier = n;
+      labelLayer.addLayer(m);
     });
   }
+  declutterLabels();
+}
+// Places close together (Rito Village and its stable, Voo Lota Shrine by Warbler's Nest) would print their names on
+// top of each other: at each zoom, a name that overlaps one of a bigger tier (or an earlier one of its own) is left out.
+function declutterLabels() {
+  const z = map.getZoom(), shown = [];
+  labelLayer.eachLayer(m => {
+    if (!m._icon) return;
+    m._icon.classList.remove('hid');
+    if (z >= LABEL_ZOOM[m._tier - 1]) shown.push(m);
+  });
+  if (!shown.length) return;
+  shown.sort((a, b) => a._tier - b._tier);
+  const top = 11 * (parseFloat(map.getContainer().style.getPropertyValue('--s')) || 1) + 1;
+  const boxes = shown.map(m => {   // all reads first, then all writes: one layout
+    const sp = m._icon.firstChild, p = map.latLngToLayerPoint(m.getLatLng()), w = sp.offsetWidth / 2;
+    return [p.x - w, p.y + top, p.x + w, p.y + top + sp.offsetHeight];
+  });
+  const kept = [];
+  shown.forEach((m, i) => {
+    const b = boxes[i];
+    if (kept.some(k => b[0] < k[2] && b[2] > k[0] && b[1] < k[3] && b[3] > k[1])) m._icon.classList.add('hid');
+    else kept.push(b);
+  });
 }
 map.on('zoomend', scaleIcons);
 scaleIcons();
