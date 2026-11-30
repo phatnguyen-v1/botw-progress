@@ -143,6 +143,7 @@
   "setup.noneFound": "No Savage Wind folder found automatically. Click <b>Browse…</b> and pick the folder that has <code>savagewind.exe</code> (or <code>extracted</code> and <code>save</code>).",
   "setup.step2": "2. Map and quest data",
   "setup.dataNote": "The first time, the app draws the map and finds every shrine, Korok, tower and quest in your own game files (about 20 seconds, 15&nbsp;MB). Nothing is downloaded. Everything is stored in {dir}.",
+  "setup.portable": "(portable)",
   "setup.go": "Set up",
   "setup.save": "Save",
   "setup.retry": "Try again",

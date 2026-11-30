@@ -1143,11 +1143,11 @@ async function openSetup(firstRun) {
   $('#setup-error').hidden = true;
   $('#job').hidden = true;
   $('#cands').innerHTML = `<div class="muted">${esc(t('setup.looking'))}</div>`;
-  const dataNote = dir => { $('#data-note').innerHTML = t('setup.dataNote', { dir: `<code id="data-dir">${esc(dir)}</code>` }); };
+  const dataNote = (dir, portable) => { $('#data-note').innerHTML = t('setup.dataNote', { dir: `<code id="data-dir">${esc(dir)}</code>` + (portable ? ' ' + esc(t('setup.portable')) : '') }); };
   dataNote('');
   try {
     const st = await getJSON('/api/setup?scan=1');
-    dataNote(st.data_dir);
+    dataNote(st.data_dir, st.portable);
     $('#setup-foot').textContent = t('setup.version', { v: st.version }) + (st.install ? t('setup.folder', { path: st.install.path }) : '');
     setup.candidates = st.candidates || [];
     setup.current = st.ready && st.install ? st.install.path : null;

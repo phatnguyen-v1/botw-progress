@@ -29,7 +29,7 @@ from urllib.parse import parse_qs, urlparse
 
 import gamelang
 import savefile
-from paths import APP_NAME, ASSETS, CONFIG, DATA, FROZEN, GAME_EXE, LOG, VERSION, WEB, WINDOWS
+from paths import APP_NAME, ASSETS, CONFIG, DATA, FROZEN, GAME_EXE, LOG, PORTABLE, PORTABLE_NOTE, VERSION, WEB, WINDOWS
 
 APP_ID = 'botw-progress-map'
 # The types of the files the page loads, fixed here instead of guessed: mimetypes asks the Windows registry,
@@ -469,7 +469,7 @@ class State:
     def setup_status(self, with_candidates=False):
         st = {
             'version': VERSION, 'ready': self.ready(), 'install': self.install,
-            'save_override': self.save_override, 'data_dir': str(DATA),
+            'save_override': self.save_override, 'data_dir': str(DATA), 'portable': PORTABLE,
             'game_exe': GAME_EXE, 'platform': 'windows' if WINDOWS else sys.platform,
             'assets': {'map': have_assets(), 'quests': self.quests is not None, 'outfits': self.outfits is not None},
             'job': dict(self.job),
@@ -1228,7 +1228,9 @@ def main():
         print('No free port found.')
         return
     url = f'http://{browse_host}:{port}/'
-    print(f'Data folder: {DATA}')
+    if PORTABLE_NOTE:
+        print(PORTABLE_NOTE)
+    print(f'Data folder: {DATA}' + (' (portable)' if PORTABLE else ''))
     print(f'Install: {(state.install or {}).get("path")}  ready={state.ready()}')
     if state.ready() and state.needs_game_build():
         print('Map not built from the game files yet: updating in the background')

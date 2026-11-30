@@ -58,6 +58,13 @@ Close the window to stop the app; opening the exe again while it runs brings the
 data built from your game files are kept in `%LOCALAPPDATA%\BotWProgressMap` (Linux: `~/.local/share/BotWProgressMap`);
 delete that folder to reset.
 
+**Portable mode:** to keep everything next to the exe instead (on a USB stick, say), create an empty file named
+`portable.txt` next to `BotWProgressMap.exe` (Linux: next to the binary). Settings, the built map data, the log and
+the window's browser data then live in that folder, and **⚙** shows the folder with *(portable)*. To keep what you
+already have, copy the contents of `%LOCALAPPDATA%\BotWProgressMap` into that folder first. If the folder can't be
+written to (e.g. inside `Program Files`), the app ignores `portable.txt` and uses the normal folder (`app.log` says
+why).
+
 **On your phone:** click the phone button at the bottom right of the map, *Turn on*, and scan the QR code. Only
 phones and tablets on the **same Wi-Fi or network** as your PC can open it. They get the same map, read-only.
 
