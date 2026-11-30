@@ -244,9 +244,8 @@ const UnkMarker = L.CircleMarker.extend({
 });
 const unkMarker = latlng => new UnkMarker(latlng, { renderer: unkRenderer, radius: unkRadius(), color: '#c9c2ae', weight: 1.5,
   fillColor: '#3a3f46', fillOpacity: 1 });
-const unkPopup = o => `<div class="pop"><h3>${esc(t('mystery.label'))}</h3>
-  <div class="row">${esc(t('mystery.pop'))}</div>
-  <div class="row">x ${Math.round(o.position.x)} · y ${Math.round(o.position.y)} · z ${Math.round(o.position.z)}</div></div>`;
+const unkRows = o => `<div class="row">${esc(t('mystery.pop'))}</div>
+  <div class="row">x ${Math.round(o.position.x)} · y ${Math.round(o.position.y)} · z ${Math.round(o.position.z)}</div>`;
 
 function icon(cat, done, found) {
   const k = cat.key + (done ? ':d' : found ? ':f' : '');
@@ -274,7 +273,7 @@ function objName(cat, o) {
   return o.type ? t('name.typed', { name: one, type: tData(o.type) }) : one;
 }
 
-function popupHtml(cat, o, done, found) {
+function popupRows(cat, o, done, found) {
   const p = o.position;
   const [yes, no] = DONE_WORDS[cat.key] || [t('done.yes'), t('done.no')];
   const status = cat.track === false
@@ -282,10 +281,76 @@ function popupHtml(cat, o, done, found) {
     : `<div class="row">${esc(t('pop.status'))} <span class="st ${done ? 'yes' : found ? 'found' : 'no'}">${esc(done ? yes : found ? t('pop.found') : no)}</span></div>`;
   const extra = o.drop ? `<div class="row">${esc(t('pop.contains', { item: o.display_name || o.drop }))}</div>`
     : o.subtitle ? `<div class="row"><i>${esc(o.subtitle)}</i></div>` : '';
-  return `<div class="pop"><h3>${esc(objName(cat, o))}</h3>
-    <div class="row">${esc(cat.label)}</div>${extra}
+  return `<div class="row">${esc(cat.label)}</div>${extra}
     ${status}
-    <div class="row">x ${Math.round(p.x)} · y ${Math.round(p.y)} · z ${Math.round(p.z)}</div></div>`;
+    <div class="row">x ${Math.round(p.x)} · y ${Math.round(p.y)} · z ${Math.round(p.z)}</div>`;
+}
+
+// ---------- stacked markers ----------
+// Markers that sit on top of each other (a chest on a Korok's rock, a side quest next to a shrine) can't all be
+// clicked. So a click looks for every marker drawn near the clicked one: one alone opens its own popup, several open
+// one list, a row per marker that expands to that marker's details. Each marker carries what the list needs in _st:
+// { icon: html, name, st: 'yes' | 'found' | 'no' | '' (status dot), body: () => html (details), pop?: () => html }.
+const stackLayers = () => [markerLayer, questLayer, outfitLayer];
+function stackable(m, st) {
+  m._st = st;
+  return m.on('click', stackClick);
+}
+function popAnchor(m) {
+  if (m instanceof L.CircleMarker) return L.point(0, -m.getRadius());
+  const o = m.options.icon.options;
+  return L.point(o.popupAnchor && (o.popupAnchor[0] || o.popupAnchor[1]) ? o.popupAnchor : [0, -(o.iconSize ? o.iconSize[1] / 2 : 11)]);
+}
+const openAt = (m, content, opts) =>
+  L.popup({ offset: L.point(0, 7).add(popAnchor(m)), ...opts }).setLatLng(m.getLatLng()).setContent(content).openOn(map);
+function stackClick(e) {
+  const m = e.target;
+  const c = map.latLngToContainerPoint(m.getLatLng());
+  const r = 16 * (parseFloat(map.getContainer().style.getPropertyValue('--s')) || 1);
+  const hits = [];
+  for (const g of stackLayers()) g.eachLayer(o => {
+    if (!o._st) return;
+    const d = map.latLngToContainerPoint(o.getLatLng()).distanceTo(c);
+    if (d <= r) hits.push([o === m ? -1 : d, o]);
+  });
+  if (hits.length < 2) return openAt(m, m._st.pop ? m._st.pop() : `<div class="pop"><h3>${esc(m._st.name)}</h3>${m._st.body()}</div>`);
+  hits.sort((a, b) => a[0] - b[0]);
+  openAt(m, stackList(hits.map(h => h[1])), { maxHeight: 360, minWidth: 220, className: 'stack-popup' });
+}
+// Hover a row (or open it) and its marker lights up on the map, so it's clear which icon the row is.
+let stackLit = null;
+function lightMarker(m) {
+  if (stackLit === m) return;
+  if (stackLit) {
+    if (stackLit instanceof L.CircleMarker) stackLit.setStyle({ color: '#c9c2ae', weight: 1.5 });
+    else { stackLit.setZIndexOffset(stackLit._stZ || 0); stackLit._icon && stackLit._icon.classList.remove('stack-hl'); }
+  }
+  stackLit = m;
+  if (!m) return;
+  if (m instanceof L.CircleMarker) { m.setStyle({ color: '#fff', weight: 3 }); m.bringToFront(); }
+  else { m._stZ = m.options.zIndexOffset; m.setZIndexOffset(20000); m._icon && m._icon.classList.add('stack-hl'); }
+}
+map.on('popupclose', () => lightMarker(null));
+function stackList(ms) {
+  const el = document.createElement('div');
+  el.className = 'pop stack';
+  el.innerHTML = `<h3>${esc(t('stack.title', { n: ms.length }))}</h3>` + ms.map((m, i) => `<details data-i="${i}">
+    <summary><span class="si">${m._st.icon}</span><span class="nm">${esc(m._st.name)}</span>${m._st.st ? `<i class="sd ${m._st.st}"></i>` : ''}</summary>
+    <div class="sb"></div></details>`).join('');
+  const rows = [...el.querySelectorAll('details')];
+  const openRow = () => rows.find(d => d.open);
+  rows.forEach(d => {
+    const m = ms[d.dataset.i];
+    d.addEventListener('toggle', () => {
+      if (!d.open) { if (!openRow()) lightMarker(null); return; }
+      d.querySelector('.sb').innerHTML = m._st.body();
+      rows.forEach(o => o !== d && (o.open = false));   // one open at a time
+      lightMarker(m);
+    });
+    d.querySelector('summary').addEventListener('mouseenter', () => lightMarker(m));
+  });
+  el.addEventListener('mouseleave', () => { const o = openRow(); lightMarker(o ? ms[o.dataset.i] : null); });
+  return el;
 }
 
 // ---------- render ----------
@@ -315,7 +380,10 @@ function render() {
       if (q && (hidden || !`${objName(cat, o)} ${o.display_name || ''}`.toLowerCase().includes(q))) return;
       const m = hidden ? unkMarker(toLatLng(o.position))
         : L.marker(toLatLng(o.position), { icon: icon(cat, isDone, isFound), riseOnHover: true, keyboard: false });
-      m.bindPopup(() => (hidden ? unkPopup(o) : popupHtml(cat, o, isDone, isFound)));
+      stackable(m, hidden
+        ? { icon: '<b class="unk">?</b>', name: t('mystery.label'), st: '', body: () => unkRows(o) }
+        : { icon: `<img src="${iconSrc(cat.icon)}" alt="">`, name: objName(cat, o), st: cat.track === false ? '' : isDone ? 'yes' : isFound ? 'found' : 'no',
+            body: () => popupRows(cat, o, isDone, isFound) });
       markerLayer.addLayer(m);
       const path = o.path && (o.path.flowers ? o.path.flowers.map(f => f.position) : o.path.start && [o.path.start, o.path.end]);
       if (path && !isDone && !hidden) {
@@ -568,8 +636,8 @@ function renderQuestTargets(focusId) {
       for (const p of targetPoints(x)) {
         if (layerOf(p[1]) !== state.layer) continue;
         const m = L.marker(ptLatLng(p), { icon: L.divIcon({ className: 'qmk' + (focus ? ' focus' : ''), iconSize: [26, 26] }), zIndexOffset: 1000 });
-        m.bindPopup(`<div class="pop"><h3>${esc(x.name)}</h3><div class="row">${esc(t('quest.inProgress'))}</div>
-          <div class="row">${esc([x.giver, x.region].filter(Boolean).join(' · '))}</div></div>`);
+        stackable(m, { icon: '<b class="q"></b>', name: x.name, st: '', body: () => `<div class="row">${esc(t('quest.inProgress'))}</div>
+          <div class="row">${esc([x.giver, x.region].filter(Boolean).join(' · '))}</div>` });
         questLayer.addLayer(m);
       }
     } else if ((st === 'available' && state.qstarts) || (['available', 'queued', 'locked'].includes(st) && focus)) {
@@ -577,9 +645,9 @@ function renderQuestTargets(focusId) {
       for (const p of startPoints(x).slice(0, approx ? 1 : 4)) {
         if (layerOf(p[1]) !== state.layer) continue;
         const m = L.marker(ptLatLng(p), { icon: L.divIcon({ className: 'smk' + (approx ? ' approx' : '') + (focus ? ' focus' : ''), html: '!', iconSize: [22, 22] }), zIndexOffset: 900 });
-        m.bindPopup(`<div class="pop"><h3>${esc(x.name)}</h3>
+        stackable(m, { icon: '<b class="s">!</b>', name: x.name, st: '', body: () => `
           <div class="row">${QSTATUS[st]}${x.giver ? ` · ${esc(x.giver)}` : ''}${x.region ? ` · ${esc(x.region)}` : ''}</div>
-          <div class="row">${esc(approx ? t('quest.approx') : t('quest.giverSpot'))}</div></div>`);
+          <div class="row">${esc(approx ? t('quest.approx') : t('quest.giverSpot'))}</div>` });
         questLayer.addLayer(m);
       }
     }
@@ -721,7 +789,8 @@ function showOutfitSource(id, i) {
     : s.type === 'chest' ? t('outfit.chest', { place: s.place }) : s.type === 'shrine' ? t('outfit.shrine', { place: s.place }) : (s.place || s.text || '');
   for (const pt of s.points) {
     const m = L.marker(ptLatLng(pt), { icon: L.divIcon({ className: 'omk', html: '★', iconSize: [22, 22] }), zIndexOffset: 1100 });
-    m.bindPopup(`<div class="pop opop">${outfitImg(p, 'pimg')}<div><h3>${esc(p.name)}</h3><div class="row">${esc(where)}</div></div></div>`);
+    stackable(m, { icon: '<b class="o">★</b>', name: p.name, st: '', body: () => `<div class="row">${esc(where)}</div>`,
+      pop: () => `<div class="pop opop">${outfitImg(p, 'pimg')}<div><h3>${esc(p.name)}</h3><div class="row">${esc(where)}</div></div></div>` });
     outfitLayer.addLayer(m);
   }
   if (s.points.length === 1) map.flyTo(ptLatLng(s.points[0]), Math.max(map.getZoom(), 1.5), { duration: 0.6 });

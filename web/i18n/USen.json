@@ -286,6 +286,7 @@
   "done.treasure_chest.yes": "Opened",
   "done.treasure_chest.no": "Not opened",
   "pop.contains": "Contains: {item}",
+  "stack.title": "{n} things here",
   "quest.inProgress": "In progress",
   "sum.shrines": "Shrines",
   "sum.towers": "Towers",

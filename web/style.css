@@ -147,6 +147,28 @@ select, input[type=search] {
 .pop .st.yes { color: var(--done); }
 .pop .st.no { color: #ff9f8a; }
 .pop .st.found { color: #6fd3c2; }
+/* several markers in one spot: one list, a row each (see stackClick in app.js) */
+.stack h3 { margin-bottom: 6px; }
+.stack details { border-top: 1px solid var(--line); }
+.stack summary { list-style: none; display: flex; align-items: center; gap: 8px; padding: 5px 2px; cursor: pointer; border-radius: 6px; }
+.stack summary::-webkit-details-marker { display: none; }
+.stack summary:hover, .stack details[open] summary { background: var(--panel-2); }
+.stack .si { width: 22px; height: 22px; flex: none; display: grid; place-items: center; }
+.stack .si img { width: 22px; height: 22px; }
+.stack .si b { width: 18px; height: 18px; border-radius: 50%; display: grid; place-items: center; font-size: 11px; font-weight: 800; }
+.stack .si .unk { background: #3a3f46; border: 1.5px solid #c9c2ae; color: #f1ead6; }
+.stack .si .q { background: radial-gradient(circle, #ffe9a8 0 30%, #e3c27a 31% 55%, rgba(227,194,122,.25) 56%); }
+.stack .si .s { background: #7fb8ff; color: #0b1520; border-radius: 50% 50% 50% 3px; }
+.stack .si .o { background: #c9a6f0; color: #1a0f26; border-radius: 50% 50% 50% 3px; }
+.stack .nm { flex: 1; min-width: 0; font-size: 13px; }
+.stack .sd { width: 8px; height: 8px; border-radius: 50%; flex: none; margin-right: 4px; }
+.stack .sd.yes { background: var(--done); }
+.stack .sd.no { background: #ff9f8a; }
+.stack .sd.found { background: #6fd3c2; }
+.stack .sb { padding: 2px 4px 8px 32px; }
+/* !important: Leaflet puts an inline outline-style: none on the marker that was just clicked */
+.leaflet-marker-icon.stack-hl { outline: 2px solid #fff !important; outline-offset: 2px; border-radius: 50%; }
+.mk.stack-hl img { transform: scale(calc(var(--s) * 1.35)); }
 .leaflet-control-zoom a { background: var(--panel) !important; color: var(--text) !important; border-color: var(--line) !important; }
 
 /* settings / setup */
