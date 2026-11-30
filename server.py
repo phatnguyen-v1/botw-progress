@@ -138,7 +138,143 @@ class Ui:
             w.restore()
             w.show()
             w.on_top = True
+            w.on_top = cls.view == 'mini'   # the mini map stays on top
+        except Exception:
+            traceback.print_exc()
+
+    # Mini map (/api/window): a small window in a corner of the screen that stays on top of the game, with only
+    # the map following Link. The normal window keeps its size and place to go back to; the mini one's are kept
+    # in the ui prefs (key 'mini', written here, never by the page) for next time.
+    MIN_SIZE = (760, 520)    # the normal window: side panel and map
+    MINI_SIZE = (360, 360)
+    MINI_MIN = (240, 240)    # below this the zoom buttons and the way back no longer fit
+    MINI_MARGIN = 16
+    view = 'normal'
+    normal = None            # (x, y, width, height, maximized) before going mini
+    state = None
+
+    @classmethod
+    def set_view(cls, view, state):
+        w = cls.window
+        if not w:
+            raise ValueError('only in the app window')
+        if view not in ('mini', 'normal'):
+            raise ValueError('mode must be mini or normal')
+        cls.state = state
+        if view == cls.view:
+            return view
+        if view == 'mini':
+            maxed = cls._maximized()
+            if maxed:
+                w.restore()
+            cls.normal = (w.x, w.y, w.width, w.height, maxed)
+            x, y, width, height = cls._mini_rect((state.cfg.get('ui') or {}).get('mini'))
+            cls._set_min_size(cls.MINI_MIN)
+            w.resize(width, height)
+            w.move(x, y)
+            w.on_top = True
+        else:
+            cls.save_mini()
             w.on_top = False
+            cls._set_min_size(cls.MIN_SIZE)
+            x, y, width, height, maxed = cls.normal or (None, None, 1400, 900, False)
+            w.resize(max(width, cls.MIN_SIZE[0]), max(height, cls.MIN_SIZE[1]))
+            if x is not None:
+                w.move(x, y)
+            if maxed:
+                w.maximize()
+        cls.view = view
+        return view
+
+    @classmethod
+    def save_mini(cls):
+        """Keep where the mini window is now (the user may have moved or resized it) for next time."""
+        if cls.view != 'mini' or not (cls.window and cls.state):
+            return
+        try:
+            w = cls.window
+            cls.state.set_ui('mini', {'x': w.x, 'y': w.y, 'w': w.width, 'h': w.height})
+        except Exception:
+            traceback.print_exc()
+
+    @classmethod
+    def _mini_rect(cls, saved):
+        """The kept mini window while it's still on a screen (a monitor may be gone since), else the default size
+        in the bottom right corner of the screen the window is on, above the taskbar."""
+        areas = cls._work_areas()
+        if isinstance(saved, dict) and all(isinstance(saved.get(k), int) for k in ('x', 'y', 'w', 'h')):
+            x, y = saved['x'], saved['y']
+            width, height = max(saved['w'], cls.MINI_MIN[0]), max(saved['h'], cls.MINI_MIN[1])
+            # its title bar must be on a screen, so it can still be dragged
+            if any(ax <= x + width // 2 < ax + aw and ay <= y + 10 < ay + ah for ax, ay, aw, ah in areas):
+                return x, y, width, height
+        ax, ay, aw, ah = cls._area_of_window(areas)
+        width, height = min(cls.MINI_SIZE[0], aw), min(cls.MINI_SIZE[1], ah)
+        return ax + aw - width - cls.MINI_MARGIN, ay + ah - height - cls.MINI_MARGIN, width, height
+
+    @classmethod
+    def _area_of_window(cls, areas):
+        w = cls.window
+        try:
+            cx, cy = w.x + w.width // 2, w.y + w.height // 2
+            for a in areas:
+                if a[0] <= cx < a[0] + a[2] and a[1] <= cy < a[1] + a[3]:
+                    return a
+        except Exception:
+            traceback.print_exc()
+        return areas[0]
+
+    @classmethod
+    def _work_areas(cls):
+        """Each screen's usable part (without the taskbar), in the units of window.move and window.x. Windows:
+        WinForms' Screen.WorkingArea (pywebview's window is a WinForms form; scaled like pywebview's own move);
+        elsewhere pywebview's screens, less room for a panel at the bottom."""
+        form = getattr(cls.window, 'native', None)
+        if WINDOWS and form is not None:
+            try:
+                from System.Windows.Forms import Screen
+                k = form._scale or 1
+                return [(int(a.X / k), int(a.Y / k), int(a.Width / k), int(a.Height / k))
+                        for a in (sc.WorkingArea for sc in Screen.AllScreens)]
+            except Exception:
+                traceback.print_exc()
+        try:
+            import webview
+            areas = [(sc.x, sc.y, sc.width, sc.height - 48) for sc in webview.screens]
+            if areas:
+                return areas
+        except Exception:
+            traceback.print_exc()
+        return [(0, 0, 1280, 720)]
+
+    @classmethod
+    def _maximized(cls):
+        try:
+            return str(cls.window.native.WindowState) == 'Maximized'
+        except Exception:
+            return False
+
+    @classmethod
+    def _set_min_size(cls, size):
+        """pywebview has no call to change the smallest size once the window is open, and the normal one's is
+        too big for the mini map. On Windows its WinForms form (window.native) has it; elsewhere (GTK or Qt, from
+        source) the mini window can't get smaller than the normal one's minimum."""
+        w = cls.window
+        w.min_size = size
+        form = getattr(w, 'native', None)
+        if not (WINDOWS and form is not None):
+            return
+        try:
+            from System import Action
+            from System.Drawing import Size
+
+            def apply():
+                k = form._scale or 1
+                form.MinimumSize = Size(int(size[0] * k), int(size[1] * k))
+            if form.InvokeRequired:
+                form.Invoke(Action(apply))
+            else:
+                apply()
         except Exception:
             traceback.print_exc()
 
@@ -553,6 +689,14 @@ class State:
             self.cfg['ui'] = ui
             save_config(self.cfg)
         return ui
+
+    def set_ui(self, key, value):
+        """A ui pref the server itself keeps (where the mini map window was), next to the page's own."""
+        with self.lock:
+            ui = dict(self.cfg.get('ui') or {})
+            ui[key] = value
+            self.cfg['ui'] = ui
+            save_config(self.cfg)
 
     def needs_icons(self):
         """Game files available but no icons yet, or icons from an older icon set."""
@@ -1004,6 +1148,8 @@ def make_handler(state, server_ref, remote=False):
                     self.send_json(Updates.status(state))
                 elif p == '/api/prefs':
                     self.send_json(state.cfg.get('ui') or {})
+                elif p == '/api/window':   # mini map or normal (only in the app window)
+                    self.send_json({'view': Ui.view, 'window': Ui.window is not None})
                 elif p == '/api/setup':
                     self.send_json(state.setup_status(with_candidates=q.get('scan', ['0'])[0] == '1'))
                 elif p in ('/api/slots', '/api/progress') and not state.ready():
@@ -1093,6 +1239,8 @@ def make_handler(state, server_ref, remote=False):
                 elif p == '/api/focus':
                     Ui.focus()
                     self.send_json({'ok': True, 'mode': Ui.mode})
+                elif p == '/api/window':
+                    self.send_json({'ok': True, 'view': Ui.set_view(body.get('mode'), state)})
                 elif p == '/api/open-browser':
                     webbrowser.open(Ui.url)
                     self.send_json({'ok': True})
@@ -1278,7 +1426,8 @@ def run_window(srv, url):
     try:
         webview.settings['OPEN_EXTERNAL_LINKS_IN_BROWSER'] = True
         Ui.window = webview.create_window('BotW Progress Map', url + '?app=1', width=1400, height=900,
-                                          min_size=(760, 520), background_color='#14181d', text_select=True)
+                                          min_size=Ui.MIN_SIZE, background_color='#14181d', text_select=True)
+        Ui.window.events.closing += Ui.save_mini   # closed while mini: keep its place for next time
         Ui.mode = 'window'
         webview.start(gui='edgechromium' if WINDOWS else None, private_mode=False, storage_path=str(DATA / 'webview'))
     except Exception:

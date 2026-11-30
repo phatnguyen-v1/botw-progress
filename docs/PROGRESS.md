@@ -39,10 +39,17 @@ Where the project stands, what was learned along the way, and what's next. Updat
    location its `kind` (`DATA_VERSION` 5). `renderLabels()`: non-interactive markers in their own pane under
    the marker pane, `LABEL_ZOOM` / `LABEL_TIER`, `.place` styles. "Place names" in the legend (key `names` in
    the `off` / `known` prefs, on by default); in spoiler-free mode only places visited or found are named.
-4. **Mini map** (#5): in the app window, a button that shrinks it to ~360×360, keeps it on top
-   (`window.on_top`, `resize`, `move` through a new `/api/window` POST), hides the side panel and follows
-   Link; the same button restores size and position. Remembers the mini size/corner. Browser and Linux builds:
-   button hidden (no window control there).
+4. **Mini map** (#5): in the app window only (`?app=1`), a round button above the phone button shrinks the
+   window to 360×360 in the bottom right corner of its screen's work area (above the taskbar), on top of the
+   game, with only the map, Link and the zoom buttons (`body.mini`). `POST /api/window {mode: 'mini'|'normal'}`
+   → `Ui.set_view` (pywebview `resize` / `move` / `on_top`; the WinForms form's `MinimumSize` goes from 760×520
+   to 240×240 through `window.native`, since pywebview 6 can't change `min_size` once open; screens from
+   WinForms `Screen.WorkingArea`, else `webview.screens`). It follows Link while the game is live (back on
+   him 5 s after a drag), else shows the save position. Back with the ⤢ button at the top right (or a
+   double-click on it) or Esc: the normal size, place and maximized state come back and on-top goes off. The
+   mini window's place and size (moved or resized by the user) are kept in the `ui` prefs as `mini`
+   (written by the server when going back or closing; a kept place no longer on any screen falls back to the
+   corner). Closing in mini mode quits as before. Browser and Linux builds: button hidden.
 5. **Korok hints** (#3, first half): only 260 of 900 Koroks have a type (`IsHiddenKorokLiftAppear`).
    Find the rest from the hidden Korok's links in the placement data (`LinkTagAnd` / `LinkTagOr` and the
    actors they point to: balloons, flower trails, rock circles, race blocks, offering plates, ...), like

@@ -524,6 +524,7 @@ function setLive(p, reason) {
   state.live = p;
   state.liveReason = p ? 'live' : reason || 'missing';
   if (!!was !== !!p || (was && p && (was.x !== p.x || was.y !== p.y || was.z !== p.z || was.heading !== p.heading))) renderPlayer();
+  if (p && !was && isMini()) miniFollow();   // the game came up while the mini map is open
   renderLiveStatus();
 }
 async function pollLive() {
@@ -1328,6 +1329,47 @@ $('#quit').onclick = async () => {
   document.body.insertAdjacentHTML('beforeend', `<div class="bye"><div><h2>${esc(t('bye.title'))}</h2><p>${esc(t('bye.text'))}</p></div></div>`);
 };
 
+// ---------- Mini map (#5, app window only): the window shrinks to a corner of the screen and stays on top of the
+// game (server.Ui.set_view: size, place, on top), showing only the map following Link and the zoom buttons. Back to
+// the full window with the button at the top right, or Esc. The browser (and the packaged Linux build, which always
+// uses it) has no window to shrink: no button there.
+const MINI_REFOLLOW_MS = 5000;   // dragged away in the mini map while live: back on Link after this long
+let miniBusy = false, miniTimer = null;
+$('#mini-btn').hidden = !IN_APP || REMOTE;
+function isMini() { return document.body.classList.contains('mini'); }
+function showMini(on) {
+  document.body.classList.toggle('mini', on);
+  if (on) { closePanel(); showShare(false); }
+}
+async function setMini(on) {
+  if (miniBusy || isMini() === on) return;
+  miniBusy = true;
+  clearTimeout(miniTimer);
+  map.closePopup();
+  showMini(on);
+  try { await post('/api/window', { mode: on ? 'mini' : 'normal' }); }
+  catch (e) { showMini(!on); toast(tMsg(e.message)); }
+  finally { miniBusy = false; }
+  // the window has its new size now: let the map fill it, then go to Link
+  setTimeout(() => { map.invalidateSize(); if (isMini()) miniFollow(); }, 200);
+}
+// Centre on Link (live, or where the game last saved) and, while the game is live, keep following him.
+function miniFollow() {
+  const p = playerPos();
+  if (!isMini() || !p) return;
+  if (layerOf(p.y) !== state.layer) setLayer(layerOf(p.y));
+  map.setView(toLatLng(p), Math.max(map.getZoom(), 1), { animate: false });
+  if (state.live) setFollow(true);
+}
+map.on('dragend', () => {
+  clearTimeout(miniTimer);
+  if (isMini() && state.live) miniTimer = setTimeout(() => { if (isMini() && state.live && !state.follow) miniFollow(); }, MINI_REFOLLOW_MS);
+});
+$('#mini-btn').onclick = () => setMini(true);
+$('#mini-back').onclick = () => setMini(false);
+$('#mini-back').ondblclick = () => setMini(false);
+addEventListener('keydown', e => { if (e.key === 'Escape' && isMini()) setMini(false); });
+
 (async function init() {
   try {
     const st = await getJSON('/api/setup');
@@ -1342,6 +1384,8 @@ $('#quit').onclick = async () => {
     renderLegend(); renderSummary();
     await loadSlots();
     await loadProgress();
+    // reloaded while mini (e.g. a language change): stay mini
+    if (IN_APP && !REMOTE && (await getJSON('/api/window')).view === 'mini') { showMini(true); miniFollow(); }
   } catch (e) {
     setStatus(t('status.error', { error: tMsg(e.message) }), 'err');
   }

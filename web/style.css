@@ -322,6 +322,20 @@ body.tab-quests .view-map, body.tab-outfits .view-map { display: none !important
 .share-btn.on::after { content: ''; position: absolute; top: 7px; right: 7px; width: 9px; height: 9px; border-radius: 50%;
   background: var(--done); box-shadow: 0 0 0 2px var(--panel); }
 .share-btn[hidden], .share-pop[hidden] { display: none; }
+.mini-btn { bottom: 74px; }
+
+/* mini map (app window only, setMini in app.js): a small window on top of the game with just the map, Link and
+   the zoom buttons, and a button back to the full window */
+body.mini #panel, body.mini #layers, body.mini .share-btn, body.mini .share-pop, body.mini .panel-toggle,
+body.mini .panel-scrim, body.mini .toast, body.mini .leaflet-control-attribution { display: none !important; }
+body.mini { display: block; }
+body.mini #main { position: fixed; inset: 0; }
+body.mini .leaflet-control-zoom { display: block; }   /* hidden at phone width otherwise */
+.mini-back { display: none; position: absolute; z-index: 900; top: 10px; right: 10px; width: 34px; height: 34px;
+  border-radius: 8px; place-items: center; background: rgba(18,22,26,.9); color: var(--text); border: 1px solid var(--line);
+  box-shadow: 0 2px 8px rgba(0,0,0,.45); }
+.mini-back:hover { border-color: var(--accent); color: var(--accent); }
+body.mini .mini-back { display: grid; }
 .share-pop { position: absolute; right: 18px; bottom: 76px; z-index: 950; width: min(300px, calc(100vw - 36px));
   background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px 14px;
   box-shadow: 0 10px 30px rgba(0,0,0,.5); display: flex; flex-direction: column; gap: 8px; }
