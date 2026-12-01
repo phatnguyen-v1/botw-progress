@@ -50,6 +50,9 @@ Where the project stands, what was learned along the way, and what's next. Updat
    mini window's place and size (moved or resized by the user) are kept in the `ui` prefs as `mini`
    (written by the server when going back or closing; a kept place no longer on any screen falls back to the
    corner). Closing in mini mode quits as before. Browser and Linux builds: button hidden.
+   Fix F1 (in-game test: mini froze over the game until clicked): an Alt tap reaching the window left the
+   WinForms form in system-menu mode, which also stops the WebView2 page; `Ui._menu_guard` (a thread started on
+   `shown`) posts `WM_CANCELMODE` when the form is in menu mode but not the foreground window.
 5. **Korok hints** (#3, first half): 889 of the 900 Koroks get a puzzle type (was 260), shown as "Korok seed:
    <type>" in the popup, the stacked lists and the search, like TotK; races get a `path` from the starting block
    to the goal ring and flower trails the positions of their flowers, drawn by the existing `o.path` code.

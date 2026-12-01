@@ -278,6 +278,52 @@ class Ui:
         except Exception:
             traceback.print_exc()
 
+    # An Alt tap that reaches the window (Alt alone, or a tool that taps Alt to bring the game forward) puts the
+    # WinForms form in Windows' system-menu mode, the invisible menu of a window without a menu bar. That mode holds
+    # the mouse capture, and the WebView2 windows inside share this thread's input state, so the whole page stops
+    # (no timers, no /api/live: the mini map freezes over the game) until a click or another Alt ends it. On a window
+    # that isn't in front it never ends by itself, so a thread cancels it there. Alt+Space and the title bar's menu
+    # still work while the window is the active one.
+    MENU_GUARD_S = 0.25
+
+    @classmethod
+    def start_menu_guard(cls):
+        if not WINDOWS:
+            return
+        try:
+            hwnd = cls.window.native.Handle.ToInt64()
+        except Exception:
+            traceback.print_exc()
+            return
+        threading.Thread(target=cls._menu_guard, args=(hwnd,), name='menu-guard', daemon=True).start()
+
+    @classmethod
+    def _menu_guard(cls, hwnd):
+        import ctypes
+        from ctypes import wintypes as W
+
+        class GUITHREADINFO(ctypes.Structure):
+            _fields_ = [('cbSize', W.DWORD), ('flags', W.DWORD), ('hwndActive', W.HWND), ('hwndFocus', W.HWND),
+                        ('hwndCapture', W.HWND), ('hwndMenuOwner', W.HWND), ('hwndMoveSize', W.HWND),
+                        ('hwndCaret', W.HWND), ('rcCaret', W.RECT)]
+        GUI_INMENUMODE, GA_ROOT, WM_CANCELMODE = 0x4, 2, 0x1F
+        user32 = ctypes.WinDLL('user32')
+        user32.GetWindowThreadProcessId.argtypes = (W.HWND, ctypes.c_void_p)
+        user32.GetGUIThreadInfo.argtypes = (W.DWORD, ctypes.POINTER(GUITHREADINFO))
+        user32.GetAncestor.argtypes = (W.HWND, W.UINT)
+        user32.GetAncestor.restype = W.HWND
+        user32.GetForegroundWindow.restype = W.HWND
+        user32.IsWindow.argtypes = (W.HWND,)
+        user32.PostMessageW.argtypes = (W.HWND, W.UINT, W.WPARAM, W.LPARAM)
+        tid = user32.GetWindowThreadProcessId(hwnd, None)
+        info = GUITHREADINFO(cbSize=ctypes.sizeof(GUITHREADINFO))
+        while user32.IsWindow(hwnd):
+            if user32.GetGUIThreadInfo(tid, ctypes.byref(info)) and info.flags & GUI_INMENUMODE:
+                fg = user32.GetForegroundWindow()
+                if not fg or user32.GetAncestor(fg, GA_ROOT) != hwnd:
+                    user32.PostMessageW(info.hwndMenuOwner or hwnd, WM_CANCELMODE, 0, 0)
+            time.sleep(cls.MENU_GUARD_S)
+
     @classmethod
     def quit(cls, server):
         if cls.window:
@@ -1428,6 +1474,7 @@ def run_window(srv, url):
         Ui.window = webview.create_window('BotW Progress Map', url + '?app=1', width=1400, height=900,
                                           min_size=Ui.MIN_SIZE, background_color='#14181d', text_select=True)
         Ui.window.events.closing += Ui.save_mini   # closed while mini: keep its place for next time
+        Ui.window.events.shown += Ui.start_menu_guard
         Ui.mode = 'window'
         webview.start(gui='edgechromium' if WINDOWS else None, private_mode=False, storage_path=str(DATA / 'webview'))
     except Exception:
