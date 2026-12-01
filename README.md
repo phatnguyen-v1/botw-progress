@@ -32,6 +32,18 @@ no type, name or chest contents, all under one "Undiscovered" filter. A **?** ne
 
 ![Spoiler-free mode: everything not found yet is a ?](docs/screenshots/spoiler_free.webp)
 
+**Korok hints:** each Korok's popup says what its puzzle is (lift a rock, complete the rock circle, race to the
+goal, dive into the lily pads, follow the flower trail, and so on) for 889 of the 900 seeds, worked out from the
+game's placement data. Races and flower trails draw their path on the map. **Place names** show as you zoom in
+(towns and Divine Beasts first, then stables, towers and shrines, then smaller places), hide where they would overlap, and can be turned off in the
+legend. Where markers sit on top of each other (a chest on a Korok's rock, a quest next to a shrine), a click opens
+one list of all of them.
+
+**Mini map:** in the app window, the mini map button (bottom right of the map, next to the phone button) turns the
+window into a small map that stays on top of the game (bottom right of the screen, 360×360; move and resize it, and
+it keeps its place). With the live position on it follows Link. ⤢ or Esc goes back to the
+full window.
+
 It re-reads the save every few seconds, so the map updates on its own whenever the game saves. It only ever
 reads your game and save files; it never writes to them. When a new version is out, a notice links to it
 (⚙ → *Updates* turns the check off).

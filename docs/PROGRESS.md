@@ -2,11 +2,13 @@
 
 Where the project stands, what was learned along the way, and what's next. Update it with each stage.
 
-## Status (2026-11-13)
+## Status (2026-12-01)
 
 | | |
 |---|---|
-| Version | 0.3.1: map tiles sent as `image/webp` (download managers such as IDM no longer grab them). Built by GitHub Actions on the `v0.3.1` tag |
+| Version | 0.4.0: stacked markers, portable mode, place names, mini map, Korok hints (PR #7). Built by GitHub Actions on the `v0.4.0` tag |
+| 0.4.0 tested | Browser retest of every step (headless Edge, real PyInstaller exes for portable mode) and an in-game test with Savage Wind (mini map over the game, live follow, new saves, Korok hints, the owner's save); fixes from both are in |
+| 0.3.1 | Map tiles sent as `image/webp` (download managers such as IDM no longer grab them) |
 | 0.3.1 tested | Local exe: tiles, outfit pictures, JS and HTML come back with the right Content-Type |
 | 0.3.0 | Outfits tab (every armor piece, its picture, upgrades and where to get it) |
 | 0.3.0 tested | From source in the browser and a local exe against the owner's save, and the outfit reader against the public 100% save (83/107 pieces, 46 fully upgraded) |
@@ -102,6 +104,17 @@ Fixes from testing (browser retest, 2026-12-01):
   different kinds, else the note (`stackNote()`: a chest's contents, else "at <height> m"), else "#1", "#2".
   0 of 491 stacks keep two identical rows. `_st.kind` / `_st.note`, `.stack .nq`, `stack.height`.
 - `web/i18n` has only USen.json, so the branch's new keys have no other language to miss.
+
+## v0.4.0 (2026-12-01): stacked markers, portable mode, place names, mini map, Korok hints
+
+The open issues, one commit per step (PR #7; details in "Plan: open issues" above):
+- Stacked markers: one list for markers in the same spot; rows that would read the same get a qualifier.
+- Portable mode (#6): `portable.txt` next to the exe keeps all data there.
+- Place names (#3): location labels by zoom tier, overlap hiding, a legend toggle; DLC shrines named from
+  `StaticMsg/Dungeon`. DATA_VERSION 7.
+- Mini map (#5): a small always-on-top window that follows Link; F1 fix (an Alt tap no longer freezes it).
+- Korok hints (#3): a puzzle type for 889 of 900 Koroks, race and flower paths.
+- Voice notes (#4): not possible (Zelda Notes' Voice Memories live in the Nintendo Switch App).
 
 ## v0.3.1 (2026-11-13): map tiles as image/webp
 
