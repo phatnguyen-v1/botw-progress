@@ -122,7 +122,7 @@ Building a single-file app: `build_exe.bat` (Windows) or `sh build_linux.sh` (Li
 | Sheikah Towers | `LocationMarker` `Icon: Tower` (`TowerNN`) | `MapTower_NN` |
 | Divine Beasts | `LocationMarker` `Icon: Remains*` | `Clear_Remains<Name>` |
 | Locations | `LocationMarker` / `LocationPointer` with a `Location_*` save flag | that flag |
-| Korok seeds | `Static.smubin` `KorokLocation` | its `Flag` (`MainField_Npc_HiddenKorok*_<id>`) |
+| Korok seeds | `Static.smubin` `KorokLocation`; the puzzle type from the actors linked to the hidden Korok (see `docs/PROGRESS.md`) | its `Flag` (`MainField_Npc_HiddenKorok*_<id>`) |
 | Great Fairies | placed `Npc_DressFairy_0N` | `RevivalGreatFairy<N+1>` |
 | Hinox, Talus, Molduga | placed `Enemy_Giant*`, `Enemy_Golem*`, `Enemy_Sandworm*` | `MainField_IsDefeat_<actor>_<id>` |
 | Chests | placed `TBox_*`, contents from `DropActor` | `MainField_<actor>_<id>` |

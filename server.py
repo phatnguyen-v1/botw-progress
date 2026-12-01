@@ -41,7 +41,7 @@ CONTENT_TYPES = {
     '.jpg': 'image/jpeg', '.ico': 'image/x-icon',
 }
 # Bump when build_mapdata's output changes: existing installs then rebuild the map data (not the tiles).
-DATA_VERSION = 5   # 3: outfits.json, 4: outfit pictures, 5: location kinds (place names)
+DATA_VERSION = 6   # 3: outfits.json, 4: outfit pictures, 5: location kinds (place names), 6: Korok puzzle types
 
 
 def have_assets():

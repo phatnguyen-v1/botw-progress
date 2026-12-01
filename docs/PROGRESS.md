@@ -19,7 +19,7 @@ Where the project stands, what was learned along the way, and what's next. Updat
 ### Next up
 1. Check more saves (later in the game: Divine Beasts, Great Fairies, bosses, quest steps with branches).
 2. Try the Linux binary on a real desktop / Steam Deck (CI only runs a start-up smoke test).
-3. Hyrule Compendium tab (385 entries, works like the outfits). Korok puzzle types (the hidden Korok links to its puzzle through `LinkTagAnd` / `LinkTagOr` actors), memories
+3. Hyrule Compendium tab (385 entries, works like the outfits). Memories
    (`IsGet_MemoryPhoto_NNN`, positions not found yet), Hestu.
 4. Interface translations (`web/i18n/<code>.json`; only English so far, game text is already in every language).
 
@@ -50,10 +50,41 @@ Where the project stands, what was learned along the way, and what's next. Updat
    mini window's place and size (moved or resized by the user) are kept in the `ui` prefs as `mini`
    (written by the server when going back or closing; a kept place no longer on any screen falls back to the
    corner). Closing in mini mode quits as before. Browser and Linux builds: button hidden.
-5. **Korok hints** (#3, first half): only 260 of 900 Koroks have a type (`IsHiddenKorokLiftAppear`).
-   Find the rest from the hidden Korok's links in the placement data (`LinkTagAnd` / `LinkTagOr` and the
-   actors they point to: balloons, flower trails, rock circles, race blocks, offering plates, ...), like
-   totk-progress's `HIDE_TYPES`. Bumps `DATA_VERSION`. May turn into its own PR if it gets big.
+5. **Korok hints** (#3, first half): 889 of the 900 Koroks get a puzzle type (was 260), shown as "Korok seed:
+   <type>" in the popup, the stacked lists and the search, like TotK; races get a `path` from the starting block
+   to the goal ring and flower trails the positions of their flowers, drawn by the existing `o.path` code.
+   `build_mapdata.KorokPuzzles`, `DATA_VERSION` 6, the types in `USen.json` `data`. The hidden Korok
+   (`Npc_HiddenKorokGround/Fly`) has no links of its own: a `LinkTagOr` `Create`s it, fed by the puzzle's actors
+   through `LinkTagAnd/Or/NAnd`, `SwitchTimeLag` and `ActorObserverTag` (watches for an actor, `ActorName`).
+   `KorokPuzzles.sources()` walks those links back from the Korok (skipping its respawn link `CopyWaitRevival`)
+   and collects the actors and watched names; first match wins:
+
+   | Found | Type | Count |
+   |---|---|---|
+   | Korok's own `IsHiddenKorokLiftAppear` | Lift the rock | 260 |
+   | `IsInvisibleKorok` + `LinksToRail` (no other links) | Moving light | 39 |
+   | `FldObj_KorokGoal_A` (its `Reference` link = `FldObj_KorokStartingBlock_A`: the path) | Race to the goal | 51 |
+   | `Obj_Plant_Korok_A` with `IsLastKorokFlower`; each flower `Create`s the next (path) | Flower trail | 46 |
+   | `FldObj_KorokTarget_A` (balloon); a `FldObj_KorokPinwheel_A` within 10 m: Pinwheel balloons | Shoot the balloon / Pinwheel balloons | 27 / 44 |
+   | `Obj_KorokPot_A` (the acorn's pot); pinwheel within 10 m: Pinwheel acorns | Shoot the acorn / Pinwheel acorns | 43 / 10 |
+   | `FldObj_KorokStoneLift_A` (`GimmickSuccess`), the one loose stone among fixed `FldObj_KorokStone_A` | Complete the stone pattern | 66 |
+   | watched `Obj_LiftRock*_A` (the gap in a ring of `Obj_LiftRock*_Korok_A`) | Complete the rock circle | 92 |
+   | `IceWall` (`DeadUp`) | Melt the ice block | 18 |
+   | watched `Obj_KorokIronRock_A` | Metal cube puzzle | 16 |
+   | watched `FldObj_PushRock_A_M` / `FldObj_PushRock_Korok` / `FldObj_PushRockIron_A_M` / `Obj_BoxIron_A_M` | Block puzzle | 30 |
+   | watched `Item_Fruit_*` with an `Obj_KorokPlate_A` within 15 m | Offering plate | 23 |
+   | watched `Item_Fruit_*` with an apple tree, cactus, durian tree or palm within 20 m (one is missing its fruit) | Matching fruit trees | 23 |
+   | an `Area` with `Shape: Cylinder` (3 m wide, 7.6 m under the Korok, on the water) | Dive into the lily pads | 35 |
+   | 3 to 5 `Area` spheres with `Obj_Plant_KorokColor_A` patches of 1 to 5 flowers (`KorokFlowerColorNum`) | Flower patches in order | 11 |
+   | `IsAppearCheck` with only an `Area` sphere, or nothing, linked | Glowing light | 51 |
+   | `FidObj_TorchStand*` / `Obj_Plant_IvyBurn_A` / watched `BrokenSnowBall` | Light the torches / Burn the vines / Roll a snowball here | 1 / 1 / 2 |
+
+   Left untyped ("Korok seed", 11): 4 with an `ActorObserverByGroupTag` + `Area` (at x -254 / 1798 / 1957),
+   2 with an `Area` among wooden fences and `SwitchTimeLag`s, and one each watching 3 shields (`Weapon_Shield_021`,
+   magnesis), 2 `Item_Boiled`, 2 `Item_Ore_G`, a sword (`DeadUp`) and an apple (`DeadUp`) with no plate or tree
+   nearby. Checked in the preview: the Shrine of Resurrection's glowing light, the lily pads in the pond by the
+   Temple of Time, a race path near Owa Daim, a 10-flower trail, a shrine + Korok stacked list, every type's popup,
+   spoiler-free (no type and no path for a ? marker), no console errors.
 6. **Voice notes** (#4): ask the reporter what they mean; if it's the captured memories, a layer from
    `IsGet_MemoryPhoto_NNN` once their positions are found.
 
