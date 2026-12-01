@@ -170,6 +170,7 @@ select, input[type=search] {
 .stack summary:hover, .stack details[open] summary { background: var(--panel-2); }
 .stack .si { width: 22px; height: 22px; flex: none; display: grid; place-items: center; }
 .stack .si img { width: 22px; height: 22px; }
+.stack .nq { color: var(--muted); font-weight: 400; }
 .stack .si b { width: 18px; height: 18px; border-radius: 50%; display: grid; place-items: center; font-size: 11px; font-weight: 800; }
 .stack .si .unk { background: #3a3f46; border: 1.5px solid #c9c2ae; color: #f1ead6; }
 .stack .si .q { background: radial-gradient(circle, #ffe9a8 0 30%, #e3c27a 31% 55%, rgba(227,194,122,.25) 56%); }

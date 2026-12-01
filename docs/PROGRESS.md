@@ -91,6 +91,18 @@ Where the project stands, what was learned along the way, and what's next. Updat
 6. **Voice notes** (#4): ask the reporter what they mean; if it's the captured memories, a layer from
    `IsGet_MemoryPhoto_NNN` once their positions are found.
 
+Fixes from testing (browser retest, 2026-12-01):
+- The 16 Champions' Ballad shrines were named "Dungeon120"-"Dungeon135" (popup, search, place names): their
+  names are only in `StaticMsg/Dungeon`, so `build()` now falls back to it after `StaticMsg/LocationMarker`.
+  `actor_name()` also falls back to the actor a variant varies (`Enemy_Giant_Bone_AllDay` → Stalnox,
+  `Obj_AncientArrow_A_01` / `Obj_BombArrow_A_01` chests → Ancient Arrow / Bomb Arrow). Id-like names in
+  map_data.json: 21 → 0, in all 16 languages. `DATA_VERSION` 7.
+- Look-alike rows in a stacked list (2 to 6 "Treasure chest" rows, two Koroks of one type): a row whose name
+  repeats in the list gets a grey word after it, `stackQualifiers()`: the kind when the look-alikes are
+  different kinds, else the note (`stackNote()`: a chest's contents, else "at <height> m"), else "#1", "#2".
+  0 of 491 stacks keep two identical rows. `_st.kind` / `_st.note`, `.stack .nq`, `stack.height`.
+- `web/i18n` has only USen.json, so the branch's new keys have no other language to miss.
+
 ## v0.3.1 (2026-11-13): map tiles as image/webp
 
 - `send_file` takes the type from a fixed table (`CONTENT_TYPES`) for the files the page loads, then

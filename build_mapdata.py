@@ -274,7 +274,21 @@ def build(extracted, out=OUT, lang='USen', log=print):
         return crc(name) if name in flags else None
 
     def actor_name(a):
-        return actors.get(f'{a}_Name') or actors.get(f'{a.replace("Put", "", 1)}_Name')
+        """The game's name for an actor. A variant without a name of its own takes the name of the actor it
+        varies: Enemy_Giant_Bone_AllDay (the Stalnox that stays up by day) is Enemy_Giant_Bone, and a single
+        Obj_AncientArrow_A_01 from a chest is AncientArrow."""
+        tries = [a, a.replace('Put', '', 1)]
+        if a.startswith('Obj_'):
+            tries.append(a[4:])
+        for n in tries:
+            if f'{n}_Name' in actors:
+                return actors[f'{n}_Name']
+        for n in tries:
+            while '_' in n:
+                n = n.rsplit('_', 1)[0]
+                if n not in ('Obj', 'Enemy', 'Npc', 'Item') and f'{n}_Name' in actors:
+                    return actors[f'{n}_Name']
+        return None
 
     data = {k: [] for k in ('koroks', 'shrines', 'towers', 'divine_beasts', 'locations', 'great_fairies',
                             'hinoxes', 'taluses', 'moldugas', 'lynels', 'armor_chests', 'treasure_chests')}
@@ -285,7 +299,8 @@ def build(extracted, out=OUT, lang='USen', log=print):
         sf, mid, icon = m.get('SaveFlag'), m.get('MessageID'), m.get('Icon')
         if not sf or sf in seen or not mid:
             continue
-        name = places.get(mid) or mid
+        # the Champions' Ballad shrines (Dungeon120-135) have no LocationMarker text, only StaticMsg/Dungeon
+        name = places.get(mid) or dungeons.get(mid) or mid
         p = pos(m['Translate'])
         if icon == 'Dungeon':
             seen.add(sf)
