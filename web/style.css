@@ -120,23 +120,10 @@ select, input[type=search] {
 
 /* markers */
 #map { --s: 1; }
-/* No per-marker animation or CSS filters: with ~1,800 markers a scale transition on every zoom plus a
-   drop-shadow/grayscale filter on each made zooming drop to ~11 fps (28 fps without them). The game icons
-   carry their own dark outline, and done markers are faded and get a ✓ badge. */
+/* The collectible markers are drawn on a canvas (IconMarker in app.js), done ones faded with a ✓ badge, found
+   shrines with a …; only Link's marker is an HTML .mk now. */
 .mk img { width: 100%; height: 100%; display: block; transform: scale(var(--s)); }
 .mk:hover img { transform: scale(calc(var(--s) * 1.35)); }
-.mk.done img { opacity: .5; }
-.mk.done::after {
-  content: "✓"; position: absolute; right: -4px; bottom: -4px; width: 12px; height: 12px;
-  font-size: 9px; line-height: 12px; text-align: center; border-radius: 50%;
-  background: var(--done); color: #0b1a0b; font-weight: 700;
-}
-/* shrine found (door opened / entered) but not finished */
-.mk.found::after {
-  content: "…"; position: absolute; right: -4px; bottom: -4px; width: 12px; height: 12px;
-  font-size: 10px; line-height: 8px; text-align: center; border-radius: 50%;
-  background: #6fd3c2; color: #0b1a0b; font-weight: 700;
-}
 /* place names (renderLabels in app.js): centred just under where the marker sits, which grows with --s; a dark halo
    keeps them readable on light snow and sand as well as on dark forest. Each tier shows from its own zoom on. */
 .leaflet-labels-pane, .place { pointer-events: none !important; }

@@ -284,15 +284,93 @@ function declutterLabels() {
 }
 map.on('zoomend', scaleIcons);
 scaleIcons();
-map.on('zoomend', () => { const r = unkRadius(); markerLayer.eachLayer(m => m instanceof UnkMarker && m.setRadius(r)); });
 const pathLayer = L.layerGroup().addTo(map);
-const iconCache = {};
 // In spoiler-free mode all ? markers are shown or hidden together, under this key in state.off: one filter per
 // category would tell which ? is a Korok and which a chest. The category filters then only apply to what's found.
 const UNK = 'undiscovered';
-// Drawn on one canvas, not as ~2,600 HTML markers (those made zooming drop to ~5 fps on the surface).
-const unkRenderer = L.canvas({ padding: 0.3 });
-const unkRadius = () => 10 * (parseFloat(map.getContainer().style.getPropertyValue('--s')) || 1);
+// All map markers (icons and ? alike) are drawn on one canvas, not as HTML elements: with every category on, the
+// thousands of markers as HTML made the map lag on every pan and zoom. Above the place names, under the quest and
+// Link markers (still HTML, and few).
+map.createPane('icons').style.zIndex = 560;
+const markerRenderer = L.canvas({ padding: 0.3, pane: 'icons' });
+const iconScale = () => parseFloat(map.getContainer().style.getPropertyValue('--s')) || 1;
+const unkRadius = () => 10 * iconScale();
+// the size markers grow to under the mouse or when lit up from a stacked-marker list
+const HOVER = 1.35;
+// icon pictures, loaded once; the canvas is redrawn when one arrives
+const iconImgs = {};
+let imgRedraw = 0;
+function iconImg(name) {
+  const src = iconSrc(name);
+  let im = iconImgs[src];
+  if (!im) {
+    im = iconImgs[src] = new Image();
+    im.onload = () => {
+      if (!imgRedraw) imgRedraw = requestAnimationFrame(() => { imgRedraw = 0; if (markerRenderer._map) markerRenderer._redraw(); });
+    };
+    im.src = src;
+  }
+  return im;
+}
+// One marker on the canvas: the category's icon at its size times the zoom's scale, faded with a ✓ when done, a …
+// when found; clicks and hovers within the icon (Leaflet's canvas hit test uses the radius, half the icon).
+const IconMarker = L.CircleMarker.extend({
+  options: { stroke: false, fill: false },
+  initialize(latlng, options) {
+    L.CircleMarker.prototype.initialize.call(this, latlng, { ...options, radius: options.size / 2 * iconScale() });
+    this.on('mouseover', () => { this._hover = true; this.bringToFront(); this.redraw(); });
+    this.on('mouseout', () => { this._hover = false; this.redraw(); });
+  },
+  // room for the hover size and the badge, so the canvas clears and redraws all of it
+  _updateBounds() {
+    const r = this._radius * HOVER + 8;
+    this._pxBounds = new L.Bounds(this._point.subtract([r, r]), this._point.add([r, r]));
+  },
+  _updatePath() {
+    const rd = this._renderer;
+    if (!rd._drawing || this._empty()) return;
+    const ctx = rd._ctx, p = this._point, o = this.options;
+    const big = this._hover || this._lit;
+    const s = this._radius * 2 * (big ? HOVER : 1);
+    const im = iconImg(o.icon);
+    if (this._lit) {
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, s / 2 + 3, 0, 2 * Math.PI);
+      ctx.strokeStyle = '#fff';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+    }
+    if (im.complete && im.naturalWidth) {
+      ctx.globalAlpha = o.done ? 0.5 : 1;
+      ctx.drawImage(im, p.x - s / 2, p.y - s / 2, s, s);
+      ctx.globalAlpha = 1;
+    }
+    if (o.done || o.found) {
+      const br = 6, c = p.add([s / 2 - 2, s / 2 - 2]);
+      ctx.beginPath();
+      ctx.arc(c.x, c.y, br, 0, 2 * Math.PI);
+      ctx.fillStyle = o.done ? DONE_COLOR : '#6fd3c2';
+      ctx.fill();
+      ctx.fillStyle = '#0b1a0b';
+      ctx.font = `700 ${o.done ? 9 : 10}px system-ui, sans-serif`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(o.done ? '✓' : '…', c.x, o.done ? c.y + 0.5 : c.y - 2);
+    }
+  },
+});
+const DONE_COLOR = getComputedStyle(document.documentElement).getPropertyValue('--done').trim() || '#7ccf7a';
+const iconMarker = (cat, latlng, done, found) => new IconMarker(latlng, { renderer: markerRenderer, icon: cat.icon,
+  size: cat.size || 24, done, found });
+// icons and ? markers follow the zoom's scale (scaleIcons sets --s on zoomend, before this): set the sizes, then one redraw
+map.on('zoomend', () => {
+  const s = iconScale(), r = unkRadius();
+  markerLayer.eachLayer(m => {
+    m._radius = m.options.radius = m instanceof IconMarker ? m.options.size / 2 * s : r;
+    if (m._map) m._project();
+  });
+  if (markerRenderer._map) markerRenderer._redraw();
+});
 const UnkMarker = L.CircleMarker.extend({
   _updatePath() {
     const r = this._renderer;
@@ -306,23 +384,10 @@ const UnkMarker = L.CircleMarker.extend({
     ctx.fillText('?', p.x, p.y + 1);
   },
 });
-const unkMarker = latlng => new UnkMarker(latlng, { renderer: unkRenderer, radius: unkRadius(), color: '#c9c2ae', weight: 1.5,
+const unkMarker = latlng => new UnkMarker(latlng, { renderer: markerRenderer, radius: unkRadius(), color: '#c9c2ae', weight: 1.5,
   fillColor: '#3a3f46', fillOpacity: 1 });
 const unkRows = o => `<div class="row">${esc(t('mystery.pop'))}</div>
   <div class="row">x ${Math.round(o.position.x)} · y ${Math.round(o.position.y)} · z ${Math.round(o.position.z)}</div>`;
-
-function icon(cat, done, found) {
-  const k = cat.key + (done ? ':d' : found ? ':f' : '');
-  if (!iconCache[k]) {
-    const s = cat.size || 24;
-    iconCache[k] = L.divIcon({
-      className: 'mk' + (done ? ' done' : found ? ' found' : ''),
-      html: `<img src="${iconSrc(cat.icon)}" alt="">`,
-      iconSize: [s, s], iconAnchor: [s / 2, s / 2], popupAnchor: [0, -s / 2],
-    });
-  }
-  return iconCache[k];
-}
 
 // one of a kind, for names of markers without one of their own (Korok seed: Lift the rock, ...)
 const SINGULAR = Object.fromEntries(['korok', 'hinox', 'talus', 'molduga', 'lynel', 'armor_chest', 'treasure_chest']
@@ -390,12 +455,14 @@ let stackLit = null;
 function lightMarker(m) {
   if (stackLit === m) return;
   if (stackLit) {
-    if (stackLit instanceof L.CircleMarker) stackLit.setStyle({ color: '#c9c2ae', weight: 1.5 });
+    if (stackLit instanceof IconMarker) { stackLit._lit = false; stackLit.redraw(); }
+    else if (stackLit instanceof L.CircleMarker) stackLit.setStyle({ color: '#c9c2ae', weight: 1.5 });
     else { stackLit.setZIndexOffset(stackLit._stZ || 0); stackLit._icon && stackLit._icon.classList.remove('stack-hl'); }
   }
   stackLit = m;
   if (!m) return;
-  if (m instanceof L.CircleMarker) { m.setStyle({ color: '#fff', weight: 3 }); m.bringToFront(); }
+  if (m instanceof IconMarker) { m._lit = true; m.bringToFront(); m.redraw(); }
+  else if (m instanceof L.CircleMarker) { m.setStyle({ color: '#fff', weight: 3 }); m.bringToFront(); }
   else { m._stZ = m.options.zIndexOffset; m.setZIndexOffset(20000); m._icon && m._icon.classList.add('stack-hl'); }
 }
 map.on('popupclose', () => lightMarker(null));
@@ -449,6 +516,7 @@ function render() {
   const done = state.progress ? state.progress.done : {};
   const foundAll = (state.progress && state.progress.found) || {};
   const unkOff = state.off.has(UNK);
+  const ms = [];
   for (const cat of CATS) {
     const catOff = state.off.has(cat.key);
     if (catOff && (!state.mystery || unkOff)) continue;
@@ -465,13 +533,12 @@ function render() {
       if (layerOf(o.position.y) !== state.layer) return;
       // a ? never matches a search: typing "Korok" would show which ones are Koroks
       if (q && (hidden || !`${objName(cat, o)} ${o.display_name || ''}`.toLowerCase().includes(q))) return;
-      const m = hidden ? unkMarker(toLatLng(o.position))
-        : L.marker(toLatLng(o.position), { icon: icon(cat, isDone, isFound), riseOnHover: true, keyboard: false });
+      const m = hidden ? unkMarker(toLatLng(o.position)) : iconMarker(cat, toLatLng(o.position), isDone, isFound);
       stackable(m, hidden
         ? { icon: '<b class="unk">?</b>', name: t('mystery.label'), st: '', body: () => unkRows(o) }
         : { icon: `<img src="${iconSrc(cat.icon)}" alt="">`, name: objName(cat, o), st: cat.track === false ? '' : isDone ? 'yes' : isFound ? 'found' : 'no',
             body: () => popupRows(cat, o, isDone, isFound), kind: SINGULAR[cat.key] || cat.label, note: stackNote(o) });
-      markerLayer.addLayer(m);
+      ms.push(m);
       const path = o.path && (o.path.flowers ? o.path.flowers.map(f => f.position) : o.path.start && [o.path.start, o.path.end]);
       if (path && !isDone && !hidden) {
         pathLayer.addLayer(L.polyline(path.map(toLatLng), { color: cat.key === 'carry_korok' ? '#e3c27a' : '#6fd3c2', weight: 2, opacity: 0.8, dashArray: '4 4', interactive: false }));
@@ -479,6 +546,8 @@ function render() {
       }
     });
   }
+  // drawn north to south, so a marker further down the map is on top, as HTML markers were
+  ms.sort((a, b) => b.getLatLng().lat - a.getLatLng().lat).forEach(m => markerLayer.addLayer(m));
   renderLabels();
   renderPlayer();
 }

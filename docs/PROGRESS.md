@@ -2,11 +2,13 @@
 
 Where the project stands, what was learned along the way, and what's next. Update it with each stage.
 
-## Status (2026-12-01)
+## Status (2026-12-02)
 
 | | |
 |---|---|
-| Version | 0.4.0: stacked markers, portable mode, place names, mini map, Korok hints (PR #7). Built by GitHub Actions on the `v0.4.0` tag |
+| Version | 0.4.1: faster map. Every collectible marker is drawn on one canvas instead of as an HTML element. Built by GitHub Actions on the `v0.4.1` tag |
+| 0.4.1 tested | Browser test with every category on (2,646 markers): pan/zoom 144 fps (screen limit), slowest frame 21 ms; 0.4.0 ran ~55 fps, 1 frame in 20 over 42 ms, stutters to ~97 ms. A full marker redraw 18 ms, was 110 ms. Clicks, hover, stacked-marker lists (row lights its marker), spoiler-free ? markers checked |
+| 0.4.0 | stacked markers, portable mode, place names, mini map, Korok hints (PR #7). Built by GitHub Actions on the `v0.4.0` tag |
 | 0.4.0 tested | Browser retest of every step (headless Edge, real PyInstaller exes for portable mode) and an in-game test with Savage Wind (mini map over the game, live follow, new saves, Korok hints, the owner's save); fixes from both are in |
 | 0.3.1 | Map tiles sent as `image/webp` (download managers such as IDM no longer grab them) |
 | 0.3.1 tested | Local exe: tiles, outfit pictures, JS and HTML come back with the right Content-Type |
