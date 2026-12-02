@@ -6,7 +6,8 @@ Where the project stands, what was learned along the way, and what's next. Updat
 
 | | |
 |---|---|
-| Version | 0.4.1: faster map. Every collectible marker is drawn on one canvas instead of as an HTML element. Built by GitHub Actions on the `v0.4.1` tag |
+| Version | [0.4.1](https://github.com/phatnguyen-v1/botw-progress/releases/tag/v0.4.1) (PR #8): faster map. Every collectible marker is drawn on one canvas instead of as an HTML element. Built by GitHub Actions on the `v0.4.1` tag |
+| 0.4.1 files | `BotWProgressMap.exe` 24.2 MB, SHA-256 `4158755fb5c47e070258cfa71684b68be9ae1f1032a34f93de088fba9d541a17`; `BotWProgressMap-linux-x86_64` 37.4 MB, SHA-256 `ab885cc2b3c099b209f554b647051a230ad2434b13144079e243ded57a687691`. CI Linux start-up smoke test passed; the exe starts and reports 0.4.1 |
 | 0.4.1 tested | Browser test with every category on (2,646 markers): pan/zoom 144 fps (screen limit), slowest frame 21 ms; 0.4.0 ran ~55 fps, 1 frame in 20 over 42 ms, stutters to ~97 ms. A full marker redraw 18 ms, was 110 ms. Clicks, hover, stacked-marker lists (row lights its marker), spoiler-free ? markers checked |
 | 0.4.0 | stacked markers, portable mode, place names, mini map, Korok hints (PR #7). Built by GitHub Actions on the `v0.4.0` tag |
 | 0.4.0 tested | Browser retest of every step (headless Edge, real PyInstaller exes for portable mode) and an in-game test with Savage Wind (mini map over the game, live follow, new saves, Korok hints, the owner's save); fixes from both are in |
