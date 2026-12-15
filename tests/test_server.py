@@ -1,6 +1,9 @@
+import threading
+
 import pytest
 
-from botw_progress.server import State, markers_editable, post_allowed
+from botw_progress import server
+from botw_progress.server import Lan, State, markers_editable, post_allowed
 
 
 class RecordingState(State):
@@ -64,3 +67,58 @@ def test_the_switch_opens_nothing_but_markers(path):
 def test_only_a_real_true_turns_it_on():
     assert not post_allowed('/api/markers', remote=True, cfg={'lan_markers': 'yes'})
     assert not markers_editable(remote=True, cfg={'lan_markers': 1})
+
+
+class FakeServer:
+    def __init__(self, address, _handler):
+        self.ip = address[0]
+        self.closed = threading.Event()
+
+    def serve_forever(self):
+        pass
+
+    def shutdown(self):
+        pass
+
+    def server_close(self):
+        self.closed.set()
+
+
+@pytest.fixture
+def lan(monkeypatch):
+    """The phone view turned on at 10.64.0.5, with servers that open no port."""
+    for name in ('srv', 'url', 'error'):
+        monkeypatch.setattr(Lan, name, None)
+    monkeypatch.setattr(server, 'Server', FakeServer)
+    monkeypatch.setattr(server, 'lan_address', lambda _current=None: '10.64.0.5')
+    Lan.start(RecordingState(None, ready=True))
+    return Lan
+
+
+@pytest.mark.parametrize('address', ['10.64.0.5', None])
+def test_the_phone_view_stays_while_its_address_does_or_the_network_is_gone(lan, monkeypatch, address):
+    before = lan.srv
+    monkeypatch.setattr(server, 'lan_address', lambda _current=None: address)
+
+    lan.follow_network(RecordingState(None, ready=True))
+
+    assert lan.srv is before
+
+
+def test_the_phone_view_moves_to_the_new_address(lan, monkeypatch):
+    before = lan.srv
+    monkeypatch.setattr(server, 'lan_address', lambda _current=None: '192.168.1.22')
+
+    lan.follow_network(RecordingState(None, ready=True))
+
+    assert lan.srv.ip == '192.168.1.22'
+    assert '192.168.1.22' in lan.url
+    assert before.closed.wait(5)
+
+
+def test_a_phone_view_that_is_off_stays_off(lan):
+    lan.stop()
+
+    lan.follow_network(RecordingState(None, ready=True))
+
+    assert lan.srv is None

@@ -94,6 +94,10 @@ place). With the live position on it follows Link. ⤢ or Esc goes back to the f
 Click the phone button at the bottom right of the map, *Turn on*, and scan the QR code. Only phones and tablets on
 the **same Wi-Fi or network** as your PC can open it. They get the same map, read-only.
 
+With a VPN on, the QR code still has your PC's address on the local network; the VPN has to allow local network access
+(*Local network sharing* in Mullvad, for example). If your PC changed networks, open the phone button's panel again
+for the new address.
+
 To add and edit your own markers from another device too (a laptop next to a Steam Deck, say), turn on **⚙** → *Open
 on your phone* → *Other devices can add and edit my markers* on the PC that runs the app. Anyone who can open the map
 on your network can then change your markers; settings, Play, teleport and everything else stay on that PC.

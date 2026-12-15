@@ -33,6 +33,7 @@ from urllib.parse import parse_qs, urlparse
 
 from . import gamelang, savefile, usermarkers
 from .filecache import FileCache
+from .lanaddr import lan_address
 from .paths import (
     APP_NAME,
     ASSETS,
@@ -1488,6 +1489,7 @@ def make_handler(state, server_ref, remote=False):
                         }
                     )
                 elif p == '/api/lan':
+                    Lan.follow_network(state)
                     self.send_json({**Lan.status(), 'markers': state.cfg.get('lan_markers') is True})
                 elif p == '/api/update':
                     self.send_json(Updates.status(state))
@@ -1637,21 +1639,6 @@ class Server(ThreadingHTTPServer):
     daemon_threads = True
 
 
-def lan_ip():
-    """This PC's address on the local network (the one with the default route), or None."""
-    import socket
-
-    s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
-    try:
-        s.connect(('10.255.255.255', 1))  # UDP: picks the outgoing interface, sends nothing
-        ip = s.getsockname()[0]
-    except OSError:
-        return None
-    finally:
-        s.close()
-    return None if ip.startswith('127.') or ip.startswith('169.254.') else ip
-
-
 class Lan:
     """Optional, read-only copy of the page for phones and tablets on the same network (Settings ->
     Open on your phone). A second listener on the LAN address with a handler that only allows reading."""
@@ -1660,12 +1647,13 @@ class Lan:
     url = None
     port = 0  # set at start
     error = None
+    lock = threading.Lock()
 
     @classmethod
     def start(cls, state):
         if cls.srv:
             return
-        ip = lan_ip()
+        ip = lan_address()
         if not ip:
             cls.error = 'No network connection found. Connect this PC to your Wi-Fi or network first.'
             return
@@ -1687,8 +1675,20 @@ class Lan:
             threading.Thread(target=lambda: (srv.shutdown(), srv.server_close()), daemon=True).start()
 
     @classmethod
+    def follow_network(cls, state):
+        """Move to this PC's new address if it changed (another network, or only a VPN was up at the start)."""
+        with cls.lock:
+            if not cls.srv:
+                return
+            current = urlparse(cls.url).hostname
+            if lan_address(current) not in (current, None):
+                cls.stop()
+                cls.start(state)
+
+    @classmethod
     def set_enabled(cls, state, enabled):
-        cls.start(state) if enabled else cls.stop()
+        with cls.lock:
+            cls.start(state) if enabled else cls.stop()
         state.cfg['lan'] = bool(enabled and cls.srv)
         save_config(state.cfg)
         return cls.status()
