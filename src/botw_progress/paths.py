@@ -10,7 +10,7 @@ import sys
 from pathlib import Path
 
 APP_NAME = 'BotWProgressMap'
-VERSION = '1.0.1'
+VERSION = '1.1.0'
 FROZEN = getattr(sys, 'frozen', False)
 HERE = Path(__file__).resolve().parent  # src/botw_progress
 ROOT = HERE.parent.parent  # the repository, running from source

@@ -1,5 +1,11 @@
 # Changelog
 
+## [1.1.0](https://github.com/phatnguyen-v1/botw-progress/compare/v1.0.1...v1.1.0) (2026-12-17)
+
+### Features
+
+* the app in all the game's languages but Thai ([#16](https://github.com/phatnguyen-v1/botw-progress/issues/16)) ([6300b5a](https://github.com/phatnguyen-v1/botw-progress/commit/6300b5ad2ef27ecf0df1d79826d0f34b72f0a689))
+
 ## [1.0.1](https://github.com/phatnguyen-v1/botw-progress/compare/v1.0.0...v1.0.1) (2026-12-15)
 
 ### Bug Fixes

@@ -2,7 +2,7 @@
 name = "botw-progress-map"
 # The latest release: semantic-release writes it here (tools/set_version.py, with paths.VERSION and uv.lock) and
 # commits it with the changelog. Don't change it by hand.
-version = "1.0.1"
+version = "1.1.0"
 description = "Breath of the Wild progress map for Savage Wind Recomp, built from your own game files and save"
 readme = "README.md"
 license = "MIT"
