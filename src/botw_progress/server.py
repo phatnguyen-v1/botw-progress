@@ -71,8 +71,8 @@ CONTENT_TYPES = {
 # 3: outfits.json, 4: outfit pictures, 5: location kinds (place names), 6: Korok puzzle types, 7: DLC shrine and
 # variant actor names, 8: region names, Captured Memories, Zora monuments, Tech Labs, Malanya, moving-light loops,
 # 9: chest/shrine/Hinox hints, Stables, Goddess Statues, cooking pots, 10: hidden quest goals (quests.json),
-# 11: dragons
-DATA_VERSION = 11
+# 11: dragons, 12: armor effect names in the game's language
+DATA_VERSION = 12
 
 
 def have_assets():
@@ -131,6 +131,11 @@ def ui_strings(lang):
     if not WINDOWS:
         out = _platform_strings(out)
     return {'lang': lang, 'locale': gamelang.LOCALES.get(lang, 'en-US'), 'strings': out}
+
+
+def translated(text, lang):
+    """One of the server's own English texts in `lang`, for what the page doesn't show (the file windows)."""
+    return ui_strings(lang)['strings'].get('server', {}).get(text, text)
 
 
 def _platform_strings(strings):
@@ -1055,10 +1060,10 @@ def _desktop_folder_dialog(start, title, directory=True):
     return False, None
 
 
-def pick_folder(initial=None):
+def pick_folder(initial=None, lang=gamelang.DEFAULT):
     """Open the system's folder picker (on Windows on top of everything). Returns a path or None."""
     start = initial or str(Path.home())
-    title = f'Select your Savage Wind folder (the one with {GAME_EXE}, or its data folder)'
+    title = translated(f'Select your Savage Wind folder (the one with {GAME_EXE}, or its data folder)', lang)
     with _dialog_lock:
         if not WINDOWS:
             shown, chosen = _desktop_folder_dialog(start, title)
@@ -1086,11 +1091,12 @@ def pick_folder(initial=None):
         return chosen or None
 
 
-def pick_game_file(initial=None):
+def pick_game_file(initial=None, lang=gamelang.DEFAULT):
     """The system's file picker for the game: savagewind.exe, or on Windows a .cmd/.bat that starts it (a dev build
     that needs its own PATH, say). Returns a path or None."""
     start = initial or str(Path.home())
-    title = f'Select {GAME_EXE}' + (' or the .cmd you start it with' if WINDOWS else ' or its AppImage')
+    title = translated(f'Select {GAME_EXE} or ' + ('the .cmd you start it with' if WINDOWS else 'its AppImage'), lang)
+    all_files = translated('All files', lang)
     with _dialog_lock:
         if not WINDOWS:
             shown, chosen = _desktop_folder_dialog(start, title, directory=False)
@@ -1108,9 +1114,9 @@ def pick_game_file(initial=None):
         root.withdraw()
         root.attributes('-topmost', True)
         kinds = (
-            [('Savage Wind', 'savagewind.exe *.cmd *.bat'), ('All files', '*.*')]
+            [('Savage Wind', 'savagewind.exe *.cmd *.bat'), (all_files, '*.*')]
             if WINDOWS
-            else [('Savage Wind', 'savagewind *.AppImage'), ('All files', '*')]
+            else [('Savage Wind', 'savagewind *.AppImage'), (all_files, '*')]
         )
         try:
             chosen = filedialog.askopenfilename(parent=root, initialdir=start, title=title, filetypes=kinds)
@@ -1239,7 +1245,8 @@ class Game:
     @classmethod
     def choose(cls, state):
         exe = cls.exe(state)
-        chosen = pick_game_file(str(exe.parent) if exe else (state.install or {}).get('path'))
+        start = str(exe.parent) if exe else (state.install or {}).get('path')
+        chosen = pick_game_file(start, state.effective_lang())
         if chosen:
             if not game_file_ok(chosen):
                 raise ValueError(
@@ -1576,7 +1583,7 @@ def make_handler(state, server_ref, remote=False):
             try:
                 if p == '/api/setup/browse':
                     start = body.get('initial') or (state.install or {}).get('path')
-                    chosen = pick_folder(start)
+                    chosen = pick_folder(start, state.effective_lang())
                     self.send_json({'path': chosen, 'info': inspect(chosen) if chosen else None})
                 elif p == '/api/setup/check':
                     self.send_json(inspect(body.get('path', '')))

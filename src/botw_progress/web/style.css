@@ -244,7 +244,9 @@ select, input[type=search] {
 .tabs button.on { background: var(--panel-2); color: var(--text); border-color: var(--accent); }
 body:not(.tab-quests) .view-quests, body:not(.tab-outfits) .view-outfits,
 body.tab-quests .view-map, body.tab-outfits .view-map { display: none !important; }
-.seg4 { grid-template-columns: repeat(4, 1fr); }
+/* four filters: as wide as their words need, so long ones (Verbesserbar) don't run into each other */
+.seg4 { display: flex; }
+.seg4 button { flex: 1 1 auto; padding: 6px 4px; }
 .check { display: flex; gap: 8px; align-items: center; color: var(--muted); font-size: 12px; cursor: pointer; }
 .panel-foot.view-quests { flex-direction: column; align-items: flex-start; gap: 6px; }
 .dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }

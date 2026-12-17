@@ -77,6 +77,19 @@ experimentally). Build Linux on the oldest system to support: the app needs its 
 on Ubuntu 22.04: glibc 2.35, as Savage Wind). The release workflow builds each in its own job and smoke-tests it; an
 experimental build that fails leaves its file out of the release instead of stopping it.
 
+## Translations
+
+The app's own words are in `src/botw_progress/web/i18n/`, one file per language, named after the game's language codes
+(`TWzh.json`, `EUde.json`...). `USen.json` is the source.
+
+- To correct a text, edit it in that language's file. Keep the `{placeholders}`, the tags (`<b>`, `<code>`, `<a>`) and
+  the keys as they are. `server` and `data` are tables from the English text to its translation.
+- Use the game's own terms (the in-game name of a Stable, a Great Fairy...), never a copy of its longer texts.
+- A key a file doesn't have falls back to its parent, then to English: Latin American Spanish (`USes`) and Canadian
+  French (`USfr`) only hold what differs from `EUes` and `EUfr`.
+- Plurals end in `.one`, `.other`, and for Russian also `.few` and `.many`.
+- `uv run pytest tests/test_i18n.py` checks every file: missing or unknown keys, placeholders and tags.
+
 ## Game data stays out of the repository
 
 Everything the app shows about the game is extracted from the user's own game files at setup, into `assets/`, which

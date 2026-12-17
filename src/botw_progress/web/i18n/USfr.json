@@ -1,0 +1,16 @@
+{
+  "_about": "Français (Canada) : seulement ce qui diffère du français de France (EUfr.json), d'après les textes du jeu.",
+  "pop.lynel": "Non suivi : les Centaléos reviennent après chaque lune de sang",
+  "outfit.bonus": "Bonus d'ensemble",
+  "data": {
+    "Lynel": "Centaléo",
+    "Soldier's set": "Ensemble de soldat ",
+    "Fierce Deity set": "Ensemble du mauvais génie",
+    "Set of the Hero": "Ensemble de l'Éveil",
+    "A gift in Zora's Domain during the main quest Divine Beast Vah Ruta.": "Un cadeau reçu au Domaine des Zoras pendant la quête principale « Vah'Ruta ».",
+    "The Master Trials (DLC pack 1): its EX quest in the Adventure Log leads to the chest.": "« Les épreuves légendaires » (DLC, ensemble 1) : sa quête EX du journal mène au coffre.",
+    "The Champions' Ballad (DLC pack 2): reward for that Divine Beast's Champion song quest.": "« Ode aux Prodiges » (DLC, ensemble 2) : récompense de la quête de la chanson du Prodige de cette créature divine."
+  },
+  "cat.lynel": "Centaléos",
+  "one.lynel": "Centaléo"
+}

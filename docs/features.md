@@ -109,9 +109,21 @@ live position and the update check. *Rebuild map data* builds the map, names, qu
 files (a minute or two), for example after they changed; your saves and your own markers stay as they are. Close the
 window to stop the app; opening the exe again while it runs brings the window to the front.
 
-**Languages:** place, item and quest names and quest texts come from your game files, in the language Savage Wind is
-set to (`text_language` in its `savagewind.ini`); pick another of the game's languages in **⚙** → *Language*. The
-app's own interface is in English for now.
+### Languages
+
+![The map in Traditional Chinese: the panel, the place names and the list of what's in one spot](screenshots/languages.webp)
+
+The app is shown in the language Savage Wind is set to (`text_language` in its `savagewind.ini`); pick another in
+**⚙** → *Language*. Place, item and quest names, quest texts and armor effects come from your game files in that
+language. The app's own words are translated into French, German, Spanish, Italian, Dutch, Brazilian Portuguese,
+Russian, Japanese, Korean and Simplified and Traditional Chinese, with the differences of Canadian French and Latin
+American Spanish. Thai has the game's names and texts, with the app's own words in English for now. The photos of
+*Captured Memories* name their place in English in every language, as the game's own album does.
+
+The translations are drafts that use the game's own terms: corrections are welcome
+([how to change one](development.md#translations)).
+
+### Updates, data and portable mode
 
 **Updates:** when a new version is out, a notice links to it (**⚙** → *Updates* turns the check off).
 

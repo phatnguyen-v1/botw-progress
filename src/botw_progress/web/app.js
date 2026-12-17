@@ -26,13 +26,18 @@ const tn = (key, n, vars) => {
 };
 // Messages the server sends in English (setup notes, progress, errors): looked up by their English text.
 const SERVER_PATTERNS = [
-  [/^Drawing the (\w+) map… (\d+)\/(\d+)$/, m => t('msg.drawing', { layer: t('layer.' + m[1]), i: m[2], n: m[3] })],
+  [/^Drawing the map… (\d+)\/(\d+)$/, m => t('msg.drawing', { i: m[1], n: m[2] })],
+  [/^(Quest list not built: .*) (Outfit list not built: .*)$/s, m => `${tMsg(m[1])} ${tMsg(m[2])}`],
   [/^Quest list not built: (.*)$/s, m => t('msg.noQuests', { error: m[1] })],
+  [/^Outfit list not built: (.*)$/s, m => t('msg.noOutfits', { error: m[1] })],
   [/^Could not open port (\d+) on ([^:]+): (.*)$/s, m => t('msg.port', { port: m[1], ip: m[2], error: m[3] })],
   [/^RuntimeError: (.*)$/s, m => tMsg(m[1])],
   [/^map data: /, () => tMsg('Finding shrines, Koroks and everything else in your game files…')],
   [/^outfits: /, () => tMsg('Finding every outfit and where to get it…')],
-  [/^could not read slot (\d+): (.*)$/s, m => t('msg.slot', { n: m[1], error: m[2] })],
+  [/^could not read slot (\d+): (.*)$/s, m => t('msg.slot', { n: m[1], error: tMsg(m[2]) })],
+  [/^Could not start (.*?): (.*)$/s, m => t('msg.noStart', { name: m[1], error: m[2] })],
+  [/^Could not open a file window here \((.*)\)\. Install zenity or kdialog\.$/s, m => t('msg.noFileWindow', { error: m[1] })],
+  [/^at most (\d+) markers$/, m => t('msg.tooManyMarkers', { n: m[1] })],
 ];
 function tMsg(s) {
   if (!s) return s;
@@ -41,7 +46,8 @@ function tMsg(s) {
   for (const [rx, f] of SERVER_PATTERNS) { const m = rx.exec(s); if (m) return f(m); }
   return s;
 }
-// Labels the map data has in English (Korok hints, fallback names): see build_mapdata.py.
+// Labels the map and outfit data have in English (Korok hints, set names, how to get a piece): see build_mapdata.py and
+// build_outfits.py.
 function tData(s) {
   if (!s) return s;
   const table = STR.data || {};
@@ -56,7 +62,12 @@ function applyI18n() {
   }
 }
 applyI18n();
-const layerName = l => t('layer.' + l);
+const fmtNum = (n, digits = 0) => n.toLocaleString(LOCALE, { minimumFractionDigits: digits, maximumFractionDigits: digits });
+// what Leaflet writes itself, in English
+const popupCloseName = e => {
+  const b = e.popup.getElement() && e.popup.getElement().querySelector('.leaflet-popup-close-button');
+  if (b) b.setAttribute('aria-label', t('close'));
+};
 
 // key must match savefile.CATEGORIES; data = map_data.json key. `on`: shown the first time (all ~2,500
 // markers at once are slow); the rest is a click away in the legend, or "Show all". `phone`: the even smaller
@@ -185,7 +196,9 @@ const fmtTime = s => { const h = Math.floor(s / 3600), m = Math.floor((s % 3600)
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
 // ---------- map ----------
-const map = L.map('map', { crs: L.CRS.Simple, minZoom: -1.5, maxZoom: 3, zoomSnap: 0.25, attributionControl: false, zoomControl: true });
+const map = L.map('map', { crs: L.CRS.Simple, minZoom: -1.5, maxZoom: 3, zoomSnap: 0.25, attributionControl: false, zoomControl: false });
+L.control.zoom({ zoomInTitle: t('zoom.in'), zoomOutTitle: t('zoom.out') }).addTo(map);
+map.on('popupopen', popupCloseName);
 const bounds = [[-SIZE, 0], [0, SIZE]];
 const overlays = {};
 // Map built from the game's own map tiles: 12 x 10 tiles of 1000 world units = 125 units in this 1500 px space,
@@ -469,10 +482,10 @@ function popupRows(cat, o, done, found) {
   // how to get at it, from the game files (build_mapdata.chest_hint, ShrineSeals): only while it's still to do
   if (o.hint && !done) extra += `<div class="row hint">${esc(t('hint.chest.' + o.hint))}</div>`;
   if (o.seal && !done) extra += `<div class="row hint">${esc(t('hint.shrine.' + o.seal, { quest: o.seal_quest || '' }))}</div>`;
-  if (o.necklace) extra += `<div class="row">${esc(t('pop.necklace', { items: o.necklace.join(', ') }))}</div>`;
+  if (o.necklace) extra += `<div class="row">${esc(t('pop.necklace', { items: o.necklace.join(t('list.sep')) }))}</div>`;
   // a dragon: the spring or lake it rises from, the parts it drops, and a tip
   if (o.drops) extra += (o.place ? `<div class="row">${esc(t('pop.dragonRises', { place: o.place }))}</div>` : '')
-    + (o.drops.length ? `<div class="row">${esc(t('pop.dragonDrops', { items: o.drops.join(', ') }))}</div>` : '')
+    + (o.drops.length ? `<div class="row">${esc(t('pop.dragonDrops', { items: o.drops.join(t('list.sep')) }))}</div>` : '')
     + `<div class="row hint">${esc(t('hint.dragon'))}</div>`;
   return `<div class="row">${esc(cat.label)}</div>${extra}
     ${status}
@@ -693,7 +706,7 @@ function setTarget(tg) {
   map.closePopup();
   renderTarget();
 }
-const fmtDist = d => d >= 1000 ? `${(d / 1000).toFixed(1)} km` : `${Math.round(d)} m`;
+const fmtDist = d => d >= 1000 ? t('unit.km', { n: fmtNum(d / 1000, 1) }) : t('unit.m', { n: Math.round(d) });
 function renderTarget() {
   targetLayer.clearLayers();
   const hud = $('#target-hud'), tg = state.target;
@@ -714,7 +727,7 @@ function renderTarget() {
   $('#target-arrow').style.transform = `rotate(${live ? bearing - p.heading : bearing}deg)`;
   $('#target-dist').textContent = fmtDist(d);
   const dy = tg.y != null && p.y != null ? Math.round(tg.y - p.y) : 0;
-  $('#target-dy').textContent = Math.abs(dy) >= TARGET_DY_SHOWN ? (dy > 0 ? `▲ ${dy} m` : `▼ ${-dy} m`) : '';
+  $('#target-dy').textContent = Math.abs(dy) >= TARGET_DY_SHOWN ? `${dy > 0 ? '▲' : '▼'} ${t('unit.m', { n: Math.abs(dy) })}` : '';
   hud.title = t(live ? 'target.hudLive' : 'target.hudMap');
 }
 
@@ -726,7 +739,7 @@ async function teleport(at) {
   try {
     const r = await post('/api/teleport', { x: at.x, y: at.y, z: at.z });
     if (r.ok) { map.closePopup(); toast(t('tp.going')); if (!state.follow) setFollow(true); }
-    else toast(r.error === 'not_running' ? t('tp.notLive') : t('tp.failed', { error: r.error || '' }));
+    else toast(r.error === 'not_running' ? t('tp.notLive') : r.error === 'unreadable' ? t('live.status.unreadable') : t('tp.failed', { error: r.error || '' }));
   } catch { toast(t('tp.notLive')); }
 }
 // The buttons under a place's details. What they point at is kept in popActs under a number, so no position or name
@@ -1258,8 +1271,8 @@ function sourceHtml(p, s, i) {
     if (s.rebuy) sub.push(t('outfit.rebuy'));
   } else if (s.type === 'chest') main = t('outfit.chest', { place: s.place });
   else if (s.type === 'shrine') main = t('outfit.shrine', { place: s.place });
-  else if (s.type === 'amiibo') main = t('outfit.amiibo', { name: s.text });
-  else main = s.text;
+  else if (s.type === 'amiibo') main = t('outfit.amiibo', { name: tData(s.text) });
+  else main = tData(s.text);
   return `<div class="src"><span>${esc(main)}${sub.length ? `<br><span class="sub">${esc(sub.join(' · '))}</span>` : ''}</span>${go}</div>`;
 }
 
@@ -1275,7 +1288,7 @@ function upgradesHtml(p) {
     const mats = lv.mats.map(([id, name, n]) => {
       const c = have[id] || 0;
       return done ? `${esc(name)} ×${n}` : `<span class="${c >= n ? 'ok' : 'short'}">${esc(name)} ${c}/${n}</span>`;
-    }).join(', ');
+    }).join(esc(t('list.sep')));
     const fairy = done ? '' : `<span class="fairy">${esc(tn('outfit.fairiesNeeded', i, { have: fairies }))}</span>`;
     html += `<div class="lv ${done ? 'done' : ''}"><b>${esc(t('outfit.level', { n: i }))}</b>${done ? `${esc(t('outfit.levelDone'))} · ` : ''}${mats}${fairy}</div>`;
   });
@@ -1303,13 +1316,13 @@ function renderOutfits() {
       if (state.omode === 'have' && st === 'missing') return false;
       if (state.omode === 'upgrade' && !((st === 'have' || st === 'stored') && maxLevel(p) > 0)) return false;
       if (!q) return true;
-      const hay = [p.name, set.name, p.effect, ...p.sources.map(s => `${s.who || ''} ${s.place || ''} ${s.text || ''}`)].join(' ');
+      const hay = [p.name, tData(set.name), p.effect, ...p.sources.map(s => `${s.who || ''} ${s.place || ''} ${tData(s.text) || ''}`)].join(' ');
       return hay.toLowerCase().includes(q);
     });
     if (!list.length) continue;
     shown += list.length;
     const got = set.pieces.filter(p => oState(p)[0] >= 0).length;
-    html += `<details class="qgroup" data-set="${esc(set.name)}" ${open[set.name] !== false ? 'open' : ''}><summary>${esc(set.name)}<span class="n">${esc(t('outfits.groupHave', { have: got, all: set.pieces.length }))}</span></summary>`;
+    html += `<details class="qgroup" data-set="${esc(set.name)}" ${open[set.name] !== false ? 'open' : ''}><summary>${esc(tData(set.name))}<span class="n">${esc(t('outfits.groupHave', { have: got, all: set.pieces.length }))}</span></summary>`;
     for (const p of list) {
       const st = oStatus(p), [ever, now] = oState(p);
       const quest = outfitQuest(p);
@@ -1336,7 +1349,7 @@ function showOutfitSource(id, i) {
   if (!s || !s.points || !s.points.length) return;
   outfitLayer.clearLayers();
   const where = s.type === 'shop' ? (s.place ? t('outfit.shop', { who: s.who, place: s.place }) : t('outfit.shopNoPlace', { who: s.who }))
-    : s.type === 'chest' ? t('outfit.chest', { place: s.place }) : s.type === 'shrine' ? t('outfit.shrine', { place: s.place }) : (s.place || s.text || '');
+    : s.type === 'chest' ? t('outfit.chest', { place: s.place }) : s.type === 'shrine' ? t('outfit.shrine', { place: s.place }) : (s.place || tData(s.text) || '');
   for (const pt of s.points) {
     const m = L.marker(ptLatLng(pt), { icon: L.divIcon({ className: 'omk', html: '★', iconSize: [22, 22] }), zIndexOffset: 1100 });
     stackable(m, { icon: '<b class="o">★</b>', name: p.name, st: '', at: ptPos(pt), body: () => `<div class="row">${esc(where)}</div>`,

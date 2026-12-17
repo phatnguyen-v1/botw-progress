@@ -39,7 +39,7 @@ copies first). Lynels come back after every Blood Moon, so they're shown but not
   `Layout/Common.sblarc`. `Pack/TitleBG.pack`: the 80 `_Static` map sections, `Quest/QuestProduct.sbquestpack`.
   `Pack/Bootup_<lang>.pack` -> `Message/Msg_<lang>.product.ssarc`: `StaticMsg/LocationMarker`, `StaticMsg/Dungeon`
   (shrine subtitles `DungeonNNN_sub`; the 16 Champions' Ballad shrines are named only here), `ActorType/*`
-  (`<actor>_Name`), `QuestMsg/QL_<quest>` (`_Name`, step texts).
+  (`<actor>_Name`), `QuestMsg/QL_<quest>` (`_Name`, step texts), `StaticMsg/SpecialStatus` (armor effect names).
 - DLC: `aoc1/Map/MainField/Static.smubin` (adds the 16 DLC shrines), loose `_Static` / `_Dynamic` sections and
   `aoc1/Pack/AocMainField.pack`.
 

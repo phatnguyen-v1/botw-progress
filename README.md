@@ -22,6 +22,7 @@ it shows is read from your own game files, in your game's language. It's the sis
   icon.
 - **Live position:** start the game from the app and the map follows Link while you play. Set a **target** and an
   arrow shows the way; **teleport** to any spot on the map.
+- **Languages:** the app and the game's names in 15 of the game's 16 languages (Thai: the game's names only).
 - **Mini map** on top of the game, and a view on your **phone** or another computer (read-only, or adding markers
   if you allow it).
 
