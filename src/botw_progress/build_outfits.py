@@ -32,10 +32,10 @@ FAIRY_SHOPS = {f'Npc_DressFairy_0{i}' for i in range(4)}
 # places a shop is named after when it's close to one (else the nearest place of any kind)
 TOWN_ICONS = {'Village', 'Hatago', 'Labo', 'CheckPoint'}
 
-# set names (the game has no text for them), by seriesArmorSeriesType
+# set names (the game has no text for them), by seriesArmorSeriesType. English here, translated by the page (the `data`
+# table in web/i18n), like the notes below. A series of one piece isn't listed: it's called what the piece is.
 SETS = {
     'Old': 'Old clothes',
-    'Hero': "Champion's Tunic",
     'Hylia': 'Hylian set',
     'HyliaArmor': "Soldier's set",
     'Amber': 'Gerudo jewelry',
@@ -44,7 +44,6 @@ SETS = {
     'Topaz': 'Gerudo jewelry',
     'Opal': 'Gerudo jewelry',
     'Dia': 'Gerudo jewelry',
-    'Winter': 'Warm Doublet',
     'Rito': 'Snowquill set',
     'Gerudo': 'Desert Voe set',
     'GerudoCloth': 'Gerudo set',
@@ -52,8 +51,6 @@ SETS = {
     'Goron': 'Flamebreaker set',
     'Zora': 'Zora set',
     'Sheikah': 'Stealth set',
-    'SheikMask': "Sheik's Mask",
-    'Thunder': 'Thunder Helm',
     'Climb': 'Climbing set',
     'Power': 'Barbarian set',
     'AmiiboMajorasMask': 'Fierce Deity set',
@@ -72,34 +69,23 @@ SETS = {
     'AmiiboSkywardSword': 'Set of the Sky',
     'AmiiboFirstHero': 'Set of the Hero',
     'Korok': 'Set of the Wild',
-    'Majora': "Majora's Mask",
     'Tingle': "Tingle's set",
-    'Midna': "Midna's Helmet",
     'Phantom': 'Phantom set',
-    'WindWaker': 'Island Lobster Shirt',
-    'Ravio': "Ravio's Hood",
-    'Zant': "Zant's Helmet",
     'RoyalGuard': 'Royal Guard set',
     'PhantomGanon': 'Phantom Ganon set',
     'Collaboration': 'Salvager set',
 }
 DIVINE_HELMS = {'Armor_181_Head', 'Armor_182_Head', 'Armor_183_Head', 'Armor_184_Head'}
+DIVINE_HELMS_SET = 'Divine Helms'
+# armorEffectEffectType -> the label of its name in StaticMsg/SpecialStatus, where they differ
 EFFECTS = {
-    'ResistCold': 'Cold resistance',
-    'ResistHot': 'Heat resistance',
-    'ResistElectric': 'Shock resistance',
-    'ResistBurn': 'Flame guard',
-    'SwimSpeed': 'Swim speed up',
-    'Quietness': 'Stealth up',
-    'ResistLightning': 'Lightning proof',
-    'ClimbSpeed': 'Climb speed up',
-    'AttackUp': 'Attack up',
-    'ResistAncient': 'Guardian resist up',
-    'SandMove': 'Sand speed up',
-    'SnowMove': 'Snow speed up',
-    'ResistFreeze': 'Unfreezable',
-    'BeamPowerUp': 'Master Sword beam up',
-    'WakeWind': 'Wind (Island Lobster)',
+    'ResistBurn': 'Fireproof',
+    'SwimSpeed': 'SwimSpeedUp',
+    'ClimbSpeed': 'ClimbSpeedUp',
+    'ResistAncient': 'ReduceAncientEnemyDamge',
+    'SandMove': 'SandMoveSpeedUp',
+    'SnowMove': 'SnowMovingSpeed',
+    'BeamPowerUp': 'Cb_MasterSwordPowUp',
 }
 AMIIBO = {
     'AmiiboOcarinaOfTime': 'Link (Ocarina of Time)',
@@ -148,11 +134,12 @@ def p3(t):
     return [round(t[0], 1), round(t[1], 1), round(t[2], 1)]
 
 
-def effect_label(kind):
+def effect_label(kind, texts):
+    """The game's own name of an armor effect (StaticMsg/SpecialStatus); '' when it shows none."""
     if not kind or kind == 'None':
         return ''
-    parts = re.split(r'And(?=[A-Z])', kind)
-    return ' · '.join(EFFECTS.get(p, p) for p in parts)
+    names = [clean(texts.get(f'{EFFECTS.get(part, part)}_Name')) for part in re.split(r'And(?=[A-Z])', kind)]
+    return ' · '.join(n for n in names if n)
 
 
 def write_icons(rf, pieces, out_dir, log):
@@ -250,6 +237,7 @@ def build(extracted, out=OUT, lang='USen', log=print, objs=None):
     names = text.actors()
     places = text('StaticMsg/LocationMarker')
     dungeons = text('StaticMsg/Dungeon')
+    effects = text('StaticMsg/SpecialStatus')
     flags = game_flags(rf)
     info = {a['name']: a for a in gamefiles.byml(rf.read('Actor/ActorInfo.product.sbyml'))['Actors']}
     armor = {n: a for n, a in info.items() if a.get('profile') in SLOTS}
@@ -306,7 +294,7 @@ def build(extracted, out=OUT, lang='USen', log=print, objs=None):
                 {'actor': act, 'flag': crc(f'IsGet_{act}') if f'IsGet_{act}' in flags else None, 'mats': mats}
             )
         series = a.get('seriesArmorSeriesType') or ''
-        set_name = 'Divine Helms' if base in DIVINE_HELMS else SETS.get(series) or nm
+        set_name = DIVINE_HELMS_SET if base in DIVINE_HELMS else SETS.get(series) or nm
         piece = {
             'id': base,
             'name': nm,
@@ -314,7 +302,7 @@ def build(extracted, out=OUT, lang='USen', log=print, objs=None):
             'set': set_name,
             'series': series,
             'sort': a.get('sortKey', 0),
-            'effect': effect_label(a.get('armorEffectEffectType')),
+            'effect': effect_label(a.get('armorEffectEffectType'), effects),
             'bonus': bool(a.get('seriesArmorEnableCompBonus')),
             'price': a['itemBuyingPrice'] if a.get('itemBuyingPrice', -1) > 0 else None,
             'levels': levels,
