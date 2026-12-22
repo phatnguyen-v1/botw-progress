@@ -18,7 +18,7 @@ import zlib
 from pathlib import Path
 from typing import Any
 
-from . import gamefiles
+from . import dlc, gamefiles
 from .paths import ASSETS
 
 OUT = ASSETS / 'map_data.json'
@@ -396,6 +396,20 @@ def chest_hint(o, links):
     return None
 
 
+def chest_entry(o, completion, links, item_name):
+    """The map data of a placed chest. `completion`: the flag that says it's opened, `links`: KorokPuzzles."""
+    drop = (o.get('!Parameters') or {}).get('DropActor') or ''
+    entry = {'completion_hash': completion, 'position': pos(o['Translate']), 'actor': o['UnitConfigName']}
+    entry |= dlc.master_mode_mark(o)
+    hint = chest_hint(o, links)
+    if hint:
+        entry['hint'] = hint
+    if drop:
+        entry['display_name'] = item_name(drop) or drop
+        entry['drop'] = drop
+    return entry
+
+
 # The parts of a shrine's entrance. The SP ones belong to a shrine that appears later; the parts wait for a save flag
 # (a LinkTag 'Create's them) when the shrine is hidden or sealed until something is done.
 SHRINE_PARTS = (
@@ -749,6 +763,7 @@ def build(extracted, out=OUT, lang='USen', log=print):
                 f = flag(f'MainField_IsDefeat_{u}_{hid}')
                 if f is not None:
                     entry = {'display_name': actor_name(u) or u, 'completion_hash': f, 'position': pos(t), 'actor': u}
+                    entry |= dlc.master_mode_mark(o)
                     # a Hinox's necklace: the weapons it drops (EquipItem1-5; Default: an empty slot)
                     p = o.get('!Parameters') or {}
                     worn = [p.get(f'EquipItem{i}') for i in range(1, 6)]
@@ -758,21 +773,14 @@ def build(extracted, out=OUT, lang='USen', log=print):
                     data[key].append(entry)
                 break
         if u.startswith('Enemy_Lynel'):
-            data['lynels'].append({'display_name': actor_name(u) or 'Lynel', 'position': pos(t), 'actor': u})
+            entry = {'display_name': actor_name(u) or 'Lynel', 'position': pos(t), 'actor': u}
+            data['lynels'].append(entry | dlc.master_mode_mark(o))
         elif u.startswith('TBox_'):
             f = flag(f'MainField_{u}_{hid}')
             if f is None:
                 continue
-            drop = (o.get('!Parameters') or {}).get('DropActor') or ''
-            key = 'armor_chests' if drop.startswith('Armor_') else 'treasure_chests'
-            entry = {'completion_hash': f, 'position': pos(t), 'actor': u}
-            hint = chest_hint(o, puzzles)
-            if hint:
-                entry['hint'] = hint
-            if drop:
-                entry['display_name'] = actor_name(drop) or drop
-                entry['drop'] = drop
-            data[key].append(entry)
+            entry = chest_entry(o, f, puzzles, actor_name)
+            data['armor_chests' if entry.get('drop', '').startswith('Armor_') else 'treasure_chests'].append(entry)
     # the Great Fairy fountains before restoring: GreatFairyBeforeRevival stands where the fairy will be
     if not data['great_fairies']:
         for o in objs:

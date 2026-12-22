@@ -31,7 +31,7 @@ from pathlib import Path
 from typing import Any
 from urllib.parse import parse_qs, urlparse
 
-from . import gamelang, savefile, usermarkers
+from . import gamelang, mastermode, savefile, usermarkers
 from .filecache import FileCache
 from .lanaddr import lan_address
 from .paths import (
@@ -71,8 +71,8 @@ CONTENT_TYPES = {
 # 3: outfits.json, 4: outfit pictures, 5: location kinds (place names), 6: Korok puzzle types, 7: DLC shrine and
 # variant actor names, 8: region names, Captured Memories, Zora monuments, Tech Labs, Malanya, moving-light loops,
 # 9: chest/shrine/Hinox hints, Stables, Goddess Statues, cooking pots, 10: hidden quest goals (quests.json),
-# 11: dragons, 12: armor effect names in the game's language
-DATA_VERSION = 12
+# 11: dragons, 12: armor effect names in the game's language, 13: what only Master Mode has marked
+DATA_VERSION = 13
 
 
 def have_assets():
@@ -738,6 +738,7 @@ class State:
         self.map_data = self.quests = self.outfits = None
         self.cache = {}
         self.save_infos = FileCache(savefile.save_info)  # slot list: polled every few seconds
+        self.modes = FileCache(mastermode.read)
         self.job: dict[str, Any] = {'running': False, 'progress': 0.0, 'message': '', 'error': None, 'done': False}
         port = self.cfg.get('savagewind_control_port', LIVE_PORT)
         self.live = LiveGame(port if isinstance(port, int) and 0 < port < 65536 else LIVE_PORT)
@@ -774,6 +775,7 @@ class State:
             'assets': {'map': have_assets(), 'quests': self.quests is not None, 'outfits': self.outfits is not None},
             'job': dict(self.job),
             'lang': self.lang_info(),
+            'master_mode': mastermode.setting(self.cfg),
         }
         if with_candidates:
             st['candidates'] = detect_installs()
@@ -840,6 +842,15 @@ class State:
         if self.ready() and self.needs_game_build():
             self.start_upgrade('Switching the language of names and quests…')
         return self.lang_info()
+
+    def set_master_mode(self, chosen):
+        """Show Master Mode's items: 'auto' (follow the save), 'on' or 'off'."""
+        if chosen not in mastermode.SETTINGS:
+            raise ValueError('Unknown setting.')
+        with self.lock:
+            self.cfg['master_mode'] = chosen
+            save_config(self.cfg)
+        return chosen
 
     def build_icons(self, romfs=None):
         """Map icons from the game files (a second or so). The app's own icons are used when this fails."""
@@ -992,6 +1003,7 @@ class State:
                 entry.update(self.save_infos.get(f))
             except (savefile.SaveError, OSError, struct.error) as e:
                 entry['error'] = str(e)
+            entry['master_items'] = self.master_items(d.name)
             out.append(entry)
         return out
 
@@ -999,7 +1011,25 @@ class State:
         ok = [s for s in self.slots() if 'error' not in s]
         return max(ok, key=lambda s: (s['mtime'], s['playtime']))['slot'] if ok else None
 
+    def master_items(self, slot):
+        """Do Master Mode's items show for this save? Without a readable caption.sav it's a normal one."""
+        try:
+            master = self.save_dir is not None and self.modes.get(self.save_dir / str(slot) / 'caption.sav')
+        except savefile.SaveError, OSError:
+            master = False
+        return mastermode.items_shown(mastermode.setting(self.cfg), master)
+
     def progress(self, slot):
+        """The slot's progress, with the counts for the items that show now (the setting and the mode aren't in
+        game_data.sav, so they can change without it)."""
+        result, shown = self._parsed(slot), self.master_items(slot)
+        return {
+            **result,
+            'master_items': shown,
+            'counts': mastermode.counts(self.map_data or {}, result['done'], shown),
+        }
+
+    def _parsed(self, slot):
         if not self.save_dir:
             raise ValueError('No save folder set yet.')
         f = self.save_dir / str(slot) / 'game_data.sav'
@@ -1623,6 +1653,8 @@ def make_handler(state, server_ref, remote=False):
                     self.send_json(Updates.set_enabled(state, bool(body.get('enabled'))))
                 elif p == '/api/lang':
                     self.send_json({'ok': True, 'lang': state.set_lang(body.get('lang', 'auto'))})
+                elif p == '/api/master-mode':
+                    self.send_json({'ok': True, 'master_mode': state.set_master_mode(body.get('setting'))})
                 elif p == '/api/focus':
                     Ui.focus()
                     self.send_json({'ok': True, 'mode': Ui.mode})

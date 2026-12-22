@@ -18,6 +18,8 @@ it shows is read from your own game files, in your game's language. It's the sis
 - **Quests:** all 152, with their status, the adventure log text and where to go next.
 - **Outfits:** every armor piece, where to buy or find it, and what upgrading takes.
 - **Spoiler-free mode:** everything not found yet is a plain **?**.
+- **Master Mode:** its extra chests and enemies show and count when the save is a Master Mode one, or always or never
+  if you prefer.
 - **My markers:** mark your own spots on the map (*Add a marker* in the legend), with a title, a note, a color and an
   icon.
 - **Live position:** start the game from the app and the map follows Link while you play. Set a **target** and an

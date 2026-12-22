@@ -65,8 +65,9 @@ SAVE_MAP_HASH = crc('PlayerSavePosMapName')
 SAVE_MAPTYPE_HASH = crc('PlayerSavePosMapType')
 
 
-def read_table(buf):
-    """{hash: [values]} (one value for plain flags, several for vectors, strings and arrays)."""
+def read_flags(buf):
+    """{hash: [values]} of a save file, game_data.sav or caption.sav (one value for plain flags, several for vectors,
+    strings and arrays)."""
     if len(buf) < TABLE_START + 8 or struct.unpack_from('<I', buf, 4)[0] != 0xFFFFFFFF:
         raise SaveError('not a BotW game_data.sav (bad header)')
     n = (len(buf) - TABLE_START) // 8
@@ -79,6 +80,12 @@ def read_table(buf):
             table[h] = [vals[i + 1]]
         else:
             lst.append(vals[i + 1])
+    return table
+
+
+def read_table(buf):
+    """read_flags of a game_data.sav, which has thousands: fewer means the game is still writing it."""
+    table = read_flags(buf)
     if len(table) < 1000:
         raise SaveError('save is incomplete')
     return table

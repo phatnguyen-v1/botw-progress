@@ -146,6 +146,18 @@
       <div id="lang-msg" class="err" hidden></div>
     </div>
 
+    <div class="setup-step" id="master-step" hidden>
+      <h3 data-i18n="master.title">Master Mode</h3>
+      <label class="field"><span data-i18n="master.show">Show Master Mode items</span>
+        <select id="master-sel" class="lang-sel">
+          <option value="auto" data-i18n="master.auto">Auto (follows the save)</option>
+          <option value="on" data-i18n="master.on">On</option>
+          <option value="off" data-i18n="master.off">Off</option>
+        </select></label>
+      <p class="muted small" data-i18n="master.hint"></p>
+      <div id="master-msg" class="err" hidden></div>
+    </div>
+
     <div class="setup-step" id="update-step">
       <h3 data-i18n="update.title">Updates</h3>
       <label class="switch"><input type="checkbox" id="update-on"> <span data-i18n="update.switch">Tell me when a new version is out</span></label>

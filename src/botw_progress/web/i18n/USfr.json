@@ -1,6 +1,10 @@
 {
   "_about": "Français (Canada) : seulement ce qui diffère du français de France (EUfr.json), d'après les textes du jeu.",
   "pop.lynel": "Non suivi : les Centaléos reviennent après chaque lune de sang",
+  "master.title": "Mode Expert",
+  "master.show": "Afficher les éléments du mode Expert",
+  "master.hint": "Les ennemis et les coffres propres au mode Expert. Auto les affiche et les compte quand la sauvegarde affichée est en mode Expert.",
+  "pop.master": "Seulement en mode Expert",
   "outfit.bonus": "Bonus d'ensemble",
   "data": {
     "Lynel": "Centaléo",

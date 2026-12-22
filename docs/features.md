@@ -45,6 +45,13 @@ no type, name or chest contents, all under one "Undiscovered" filter. A **?** ne
 
 ![Spoiler-free mode: everything not found yet is a ?](screenshots/spoiler_free.webp)
 
+**Master Mode:** the chests and enemies only Master Mode has (118 chests and a Lynel) follow the save you're viewing. A
+normal save doesn't show or count them; a Master Mode one does, and their popup says *Only in Master Mode*. **⚙** →
+*Master Mode* → *Show Master Mode items* changes that: *Auto* (the save's own mode), *On* or *Off*. Your phone shows
+what the PC is set to.
+
+![A Master Mode save: the popup of a chest only Master Mode has, and the chest count with them](screenshots/master_mode.webp)
+
 **My markers:** mark spots of your own (a farming spot, a puzzle to come back to). Click *Add a marker* under *My
 markers* at the bottom of the legend, then click the map where it goes (Esc cancels); or right-click the map there and
 choose *Add a marker*. Give it a title, a note if you like, a color and an icon (star, mushroom, plant, animal, ore,
@@ -105,9 +112,10 @@ on your network can then change your markers; settings, Play, teleport and every
 ## Settings
 
 **⚙** at the top of the panel changes the game folder and the language, and has *Open in browser*, the phone view, the
-live position and the update check. *Rebuild map data* builds the map, names, quests and outfits again from your game
-files (a minute or two), for example after they changed; your saves and your own markers stay as they are. Close the
-window to stop the app; opening the exe again while it runs brings the window to the front.
+live position, the update check and whether to show Master Mode's items. *Rebuild map data* builds the map, names,
+quests and outfits again from your game files (a minute or two), for example after they changed; your saves and your
+own markers stay as they are. Close the window to stop the app; opening the exe again while it runs brings the window
+to the front.
 
 ### Languages
 
