@@ -13,7 +13,7 @@ import re
 import sys
 from pathlib import Path
 
-from . import gamefiles
+from . import dlc, gamefiles
 from .build_mapdata import Text, crc, game_flags, messages, placed_actors, static_doc
 from .paths import ASSETS
 
@@ -91,8 +91,11 @@ def build(extracted, out=OUT, lang='USen', log=print, objs=None):
             t = o['Translate']
             where.setdefault(u, []).append([round(t[0], 1), round(t[1], 1), round(t[2], 1)])
 
+    has_dlc = dlc.installed(rf)
     quests = []
     for i, q in enumerate(pack):
+        if not dlc.quest_available(q, has_dlc):
+            continue  # the base game's list has the DLC's quests too, but they never start without it
         qid = q['Name']
         msg = text(f'QuestMsg/QL_{qid}')
         name = msg.get(f'QL_{qid}_Name')

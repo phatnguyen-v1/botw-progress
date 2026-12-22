@@ -67,7 +67,7 @@ allow it (see [On your phone](#on-your-phone)).
 
 ![Quests tab: what's left to do, with the quest giver](screenshots/quests.webp)
 
-The **Quests** tab lists the 152 adventure-log quests (Main Quests, Side Quests, Shrine Quests, with the DLC's) with
+The **Quests** tab lists the 152 adventure-log quests (Main Quests, Side Quests, Shrine Quests, 18 of them the DLC's) with
 their status (in progress, not started, not available yet, done), the quest giver and region, and the adventure log
 text of the step you're on. "Show on map" jumps to where the quest wants you to go, and active quest targets can be
 shown on the map (gold). "Where to start quests" puts a blue **!** where the quest giver stands.
@@ -85,6 +85,12 @@ level (★) you have, and how to get the rest: the shopkeeper and town that sell
 chest or shrine it's in, or the quest or amiibo that gives it. "Show on map" marks the shop or chest. For upgrades
 it shows what each Great Fairy level takes, with how many of each material you carry. Shops, chests and upgrade
 materials come from your own game files; quest and amiibo rewards from a short hand-written list.
+
+## With or without the DLC
+
+There's nothing to set: the app shows the DLC's shrines, chests, quests and armor when your game files have the DLC, and
+leaves them out of the lists and counts when they don't (120 shrines, 134 quests and 84 armor pieces are left). If you
+add the DLC later, use **⚙** → *Rebuild map data*.
 
 ## Live position, target and teleport
 

@@ -592,6 +592,7 @@ def build(extracted, out=OUT, lang='USen', log=print):
     rails = {}
     objs = placed_actors(rf, log, rails=rails)
     log(f'map data: {len(objs)} placed actors')
+    has_dlc = dlc.installed(rf)
     monuments = text('EventFlowMsg/FldObj_RockZoraRelief_A_M_01_ma')  # every monument's text: Talk_ZoraRelief_Mess_NN
 
     def flag(name):
@@ -777,7 +778,7 @@ def build(extracted, out=OUT, lang='USen', log=print):
             data['lynels'].append(entry | dlc.master_mode_mark(o))
         elif u.startswith('TBox_'):
             f = flag(f'MainField_{u}_{hid}')
-            if f is None:
+            if f is None or (not has_dlc and dlc.waits_for_dlc(o, puzzles.into)):
                 continue
             entry = chest_entry(o, f, puzzles, actor_name)
             data['armor_chests' if entry.get('drop', '').startswith('Armor_') else 'treasure_chests'].append(entry)

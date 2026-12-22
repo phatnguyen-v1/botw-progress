@@ -71,7 +71,8 @@ CONTENT_TYPES = {
 # 3: outfits.json, 4: outfit pictures, 5: location kinds (place names), 6: Korok puzzle types, 7: DLC shrine and
 # variant actor names, 8: region names, Captured Memories, Zora monuments, Tech Labs, Malanya, moving-light loops,
 # 9: chest/shrine/Hinox hints, Stables, Goddess Statues, cooking pots, 10: hidden quest goals (quests.json),
-# 11: dragons, 12: armor effect names in the game's language, 13: what only Master Mode has marked
+# 11: dragons, 12: armor effect names in the game's language, 13: what only Master Mode has marked, the DLC's chests,
+# quests and armor left out without the DLC
 DATA_VERSION = 13
 
 

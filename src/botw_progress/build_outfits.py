@@ -20,7 +20,7 @@ import time
 import unicodedata
 from pathlib import Path
 
-from . import gamefiles
+from . import dlc, gamefiles
 from .build_mapdata import Text, crc, game_flags, messages, placed_actors, static_doc
 from .paths import ASSETS
 
@@ -176,8 +176,17 @@ def write_icons(rf, pieces, out_dir, log):
     log(f'outfits: {n} icons -> {out_dir}')
 
 
+# A shop's list of what the DLC brings (Granté re-sells all of its armor but the Divine Helms)
+DLC_TABLE = 'AoC'
+
+
+def obtainable(pieces, dlc_items, has_dlc):
+    """The pieces that can be had: the base game knows the DLC's armor too, but has it nowhere without the DLC."""
+    return [p for p in pieces if has_dlc or p['id'] not in dlc_items]
+
+
 def shop_lists(rf, log):
-    """{shop actor: [(item, look_get_flag, adjust_price), ...]} from every NPC's .bshop."""
+    """{shop actor: [(item, look_get_flag, adjust_price, is the DLC's), ...]} from every NPC's .bshop."""
     out = {}
     packs = sorted(rf.base.glob('Actor/Pack/Npc_*.sbactorpack')) + sorted(rf.base.glob('Actor/Pack/NPC_*.sbactorpack'))
     for a in rf.aoc:
@@ -205,7 +214,12 @@ def shop_lists(rf, log):
                 item = o.get(crc(f'ItemName{i:03d}'))
                 if isinstance(item, str) and item.startswith('Armor_'):
                     items.append(
-                        (item, bool(o.get(crc(f'ItemLookGetFlg{i:03d}'))), o.get(crc(f'ItemAdjustPrice{i:03d}')) or 0)
+                        (
+                            item,
+                            bool(o.get(crc(f'ItemLookGetFlg{i:03d}'))),
+                            o.get(crc(f'ItemAdjustPrice{i:03d}')) or 0,
+                            str(table).startswith(DLC_TABLE),
+                        )
                     )
         if items:
             out[actor] = items
@@ -350,10 +364,12 @@ def build(extracted, out=OUT, lang='USen', log=print, objs=None):
             },
         )
 
-    for actor, items in shop_lists(rf, log).items():
+    shops = shop_lists(rf, log)
+    dlc_items = DIVINE_HELMS | {item for items in shops.values() for item, *_, is_dlc in items if is_dlc}
+    for actor, items in shops.items():
         if actor in FAIRY_SHOPS:
             continue
-        for item, look_get, adjust in items:
+        for item, look_get, adjust, _ in items:
             # ItemLookGetFlg: on sale only once you've found it yourself (Rhondson, Grant, Natie, ...)
             shop(actor, item, rebuy=look_get, adjust=adjust)
     by_hash = {o.get('HashId'): o for o in objs}
@@ -386,6 +402,8 @@ def build(extracted, out=OUT, lang='USen', log=print, objs=None):
         pt = shrine_pos.get(did)
         add(drop, {'type': 'shrine', 'place': clean(dungeons.get(did)) or did, 'points': [pt] if pt else []})
 
+    pieces = obtainable(pieces, dlc_items, dlc.installed(rf))
+
     # ---- what the files don't tell
     for p in pieces:
         hint = HINTS.get(p['id'])
@@ -403,7 +421,7 @@ def build(extracted, out=OUT, lang='USen', log=print, objs=None):
             p['sources'].append({'type': 'amiibo', 'text': AMIIBO[p['series']]})
         elif p['id'] in DIVINE_HELMS:
             p['sources'].append({'type': 'hint', 'text': DLC2_HELM})
-        elif re.match(r'Armor_1(7\d|80|85)_', p['id']) and any(s['type'] == 'chest' for s in p['sources']):
+        elif p['id'] in dlc_items and any(s['type'] == 'chest' for s in p['sources']):
             p['sources'].append({'type': 'hint', 'text': DLC1})
         # first-time sources first; shops that only restock what you've found go last
         p['sources'].sort(

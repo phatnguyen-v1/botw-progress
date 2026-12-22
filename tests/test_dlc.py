@@ -1,9 +1,10 @@
-"""What only Master Mode has, told from the game's own mark (made-up actors)."""
+"""What only Master Mode or only the DLC has, told from the game's own marks (made-up actors, quests and armor)."""
 
 import pytest
 
 from botw_progress import dlc
 from botw_progress.build_mapdata import KorokPuzzles, chest_entry
+from botw_progress.build_outfits import obtainable
 
 
 def actor(name, uid, links=(), **params):
@@ -40,3 +41,43 @@ def test_any_other_chest_is_not(params):
 
 def test_an_actor_without_parameters_is_for_every_mode():
     assert dlc.master_mode_mark({'UnitConfigName': 'Enemy_Lynel_Junior'}) == {}
+
+
+def test_a_chest_waiting_for_the_dlc_flag_needs_the_dlc():
+    chest = actor('TBox_Field_Iron', 1)
+    tag = actor('LinkTagAnd', 2, links=[1], SaveFlag='HasAoCVer1')
+
+    assert dlc.waits_for_dlc(chest, KorokPuzzles([chest, tag]).into)
+
+
+def test_a_chest_waiting_for_something_else_does_not():
+    chest = actor('TBox_Field_Iron', 1)
+    tag, plain = actor('LinkTagAnd', 2, links=[1], SaveFlag='Some_Finish'), actor('Area', 3, links=[1])
+
+    assert not dlc.waits_for_dlc(chest, KorokPuzzles([chest, tag, plain]).into)
+
+
+@pytest.mark.parametrize(
+    ('quest', 'has_dlc', 'there'),
+    [({}, False, True), ({'AocVersion': 2}, False, False), ({'AocVersion': 2}, True, True)],
+)
+def test_the_dlc_s_quests_are_only_there_with_the_dlc(quest, has_dlc, there):
+    assert dlc.quest_available(quest, has_dlc) is there
+
+
+@pytest.mark.parametrize(('has_dlc', 'ids'), [(True, ['A', 'B']), (False, ['A'])])
+def test_the_dlc_s_armor_is_only_there_with_the_dlc(has_dlc, ids):
+    assert [p['id'] for p in obtainable([{'id': 'A'}, {'id': 'B'}], {'B'}, has_dlc)] == ids
+
+
+class FakeRomfs:
+    def __init__(self, *files):
+        self.files = files
+
+    def exists(self, rel):
+        return rel in self.files
+
+
+def test_the_dlc_is_there_when_its_map_is():
+    assert dlc.installed(FakeRomfs(dlc.DLC_MAP))
+    assert not dlc.installed(FakeRomfs('Pack/Bootup.pack'))

@@ -46,7 +46,10 @@ from one with `hard` (`dlc.py`), and the server says per save whether those show
   (shrine subtitles `DungeonNNN_sub`; the 16 Champions' Ballad shrines are named only here), `ActorType/*`
   (`<actor>_Name`), `QuestMsg/QL_<quest>` (`_Name`, step texts), `StaticMsg/SpecialStatus` (armor effect names).
 - DLC: `aoc1/Map/MainField/Static.smubin` (adds the 16 DLC shrines), loose `_Static` / `_Dynamic` sections and
-  `aoc1/Pack/AocMainField.pack`.
+  `aoc1/Pack/AocMainField.pack` (`dlc.installed`: the DLC is there when this pack is).
+- The base game's files know much of the DLC too, so without the DLC these are left out (`dlc.py`): quests with an
+  `AocVersion` (18 in the adventure log), three chests whose tag waits for `HasAoCVer1`, and the armor on a shop's
+  `AoC_*` table (Granté's `AoC_Additional_Shop`, 19 pieces) plus the four Divine Helms.
 
 ## Map tiles (`maptiles.py`)
 
