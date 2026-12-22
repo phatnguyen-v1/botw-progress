@@ -63,9 +63,24 @@ from one with `hard` (`dlc.py`), and the server says per save whether those show
   pool can't start, the rest is drawn one by one). One 3000 px tile: Yaz0 0.5 s (0.94 MB -> 4.6 MB), deswizzle +
   BC1 0.4 s, WebP method 2 0.8 s. All 360 tiles on a 4-core low-power CPU: 84 s with 4 workers. The 3000 px level
   is 49 MB; all built data about 59 MB.
-- No suffix = fully revealed map; `_0` = unexplored blueprint; other numbers = partly revealed (tower region bits).
+- No suffix = fully revealed map; `_0` = unexplored blueprint; other numbers = partly revealed: the sum of the towers
+  that are on, bit i = `MapTower_<i+1>`. A tile that several towers uncover has a version for every combination of them;
+  one that a single tower uncovers only has `_0`. `-<n>` at the end is a stage of a town being built (not used).
 - Yaz0 -> BFRES with an embedded BNTX; BC1 sRGB, block linear. The BNTX isn't relocated: mip pointers are 0 and
   relative to the `BRTD` data (`BRTD + 0x10`).
+
+## Unexplored regions (`towerreveal.py`)
+
+- Nothing is masked or blended: with the setting on, the page shows the game's own tile for the towers that are on. So
+  moving and zooming cost the same as without it.
+- Which towers uncover a tile: the bits in its versions' names. For a tile without any, the tower whose area it is in:
+  `Pack/Bootup.pack` → `Ecosystem/MapTower.sbeco`, a grid of x -5000..5000, z -4000..4000 (`u32` magic `0x00112233`,
+  rows, units per row, 0; each row's start in 2 bytes; rows of `u16` tower from 0, `u16` width). Its areas match the
+  tiles' names (all but a sliver of one tile), and every tower stands in its own. The sea around it has tiles but no areas: they go with the nearest one.
+- `GET /api/reveal?slot=` (asked for only while the setting is on) compares the save's `MapTower_NN` flags with that. If
+  tiles are missing it draws them in the background, as at setup, and answers with the progress; then with
+  `{"<col>-<row>": bits}` for the tiles that aren't uncovered whole. They are kept in `tiles/reveal/<lod>/<bits>/`, next to
+  `towers.json`. No towers at all: 120 tiles at three levels, 17 s with 8 workers.
 
 ## Save (`savefile.py`)
 
