@@ -746,19 +746,20 @@ class State:
         self.reload()
 
     def reload(self):
-        """Re-read config, install folder and assets."""
+        """Re-read config, install folder and assets. The new data goes in all at once, with an empty cache of its own:
+        a request running meanwhile keeps the data and the cache it started with (_parsed)."""
         self.install = inspect(self.cfg['install_dir']) if self.cfg.get('install_dir') else None
         sd = self.save_override or (self.install or {}).get('save_dir')
-        self.save_dir = Path(sd) if sd else None
         mp = ASSETS / 'map_data.json'
-        self.map_data = json.loads(mp.read_text(encoding='utf-8')) if mp.is_file() else None
+        map_data = json.loads(mp.read_text(encoding='utf-8')) if mp.is_file() else None
         qfile = ASSETS / 'quests.json'
         qdata = json.loads(qfile.read_text(encoding='utf-8')) if qfile.is_file() else {}
-        self.quests = qdata.get('quests')
         ofile = ASSETS / 'outfits.json'
-        self.outfits = json.loads(ofile.read_text(encoding='utf-8')).get('sets') if ofile.is_file() else None
+        outfits = json.loads(ofile.read_text(encoding='utf-8')).get('sets') if ofile.is_file() else None
         with self.lock:
-            self.cache.clear()
+            self.save_dir = Path(sd) if sd else None
+            self.map_data, self.quests, self.outfits = map_data, qdata.get('quests'), outfits
+            self.cache = {}
 
     def ready(self):
         return bool(self.save_dir) and self.map_data is not None and have_assets()
@@ -1023,27 +1024,32 @@ class State:
     def progress(self, slot):
         """The slot's progress, with the counts for the items that show now (the setting and the mode aren't in
         game_data.sav, so they can change without it)."""
-        result, shown = self._parsed(slot), self.master_items(slot)
+        (result, map_data), shown = self._parsed(slot), self.master_items(slot)
         return {
             **result,
             'master_items': shown,
-            'counts': mastermode.counts(self.map_data or {}, result['done'], shown),
+            'counts': mastermode.counts(map_data or {}, result['done'], shown),
         }
 
     def _parsed(self, slot):
-        if not self.save_dir:
+        """(the slot's parsed save, the map data it was parsed with). The done lists follow that map data item by item,
+        so they only go with it, not with what a rebuild loaded since (reload)."""
+        with self.lock:
+            save_dir, cache = self.save_dir, self.cache
+            map_data, quests, outfits = self.map_data, self.quests, self.outfits
+        if not save_dir:
             raise ValueError('No save folder set yet.')
-        f = self.save_dir / str(slot) / 'game_data.sav'
+        f = save_dir / str(slot) / 'game_data.sav'
         st = f.stat()
         key = (st.st_mtime_ns, st.st_size)
         with self.lock:
-            hit = self.cache.get(slot)
+            hit = cache.get(slot)
             if hit and hit[0] == key:
-                return hit[1]
+                return hit[1], map_data
         last = None
         for _ in range(5):  # the game may be writing the file: retry on a torn read
             try:
-                result = savefile.parse(f, self.map_data, self.quests, self.outfits)
+                result = savefile.parse(f, map_data, quests, outfits)
                 break
             except (savefile.SaveError, struct.error, OSError) as e:
                 last = e
@@ -1052,8 +1058,8 @@ class State:
             raise savefile.SaveError(f'could not read slot {slot}: {last}')
         result.update(slot=slot, mtime=st.st_mtime)
         with self.lock:
-            self.cache[slot] = (key, result)
-        return result
+            cache[slot] = (key, result)
+        return result, map_data
 
 
 # ---------------------------------------------------------------- folder picker
