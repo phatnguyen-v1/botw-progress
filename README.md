@@ -15,9 +15,11 @@ it shows is read from your own game files, in your game's language. It's the sis
   Fairies, locations, bosses and every chest (with what's inside), found or not. Place names show as you zoom in.
 - **More layers:** Captured Memories with their photos, Zora Stone Monuments, Tech Labs, Stables, Malanya, the
   dragons and the routes they fly, Goddess Statues and cooking pots. Popups say how a chest or shrine is hidden.
-- **Quests:** all 152, with their status, the adventure log text and where to go next.
+- **Quests:** all 152 (134 without the DLC), with their status, the adventure log text and where to go next.
 - **Outfits:** every armor piece, where to buy or find it, and what upgrading takes.
 - **Spoiler-free mode:** everything not found yet is a plain **?**.
+- **Master Mode:** its extra chests and enemies show and count when the save is a Master Mode one, or always or never
+  if you prefer.
 - **My markers:** mark your own spots on the map (*Add a marker* in the legend), with a title, a note, a color and an
   icon.
 - **Live position:** start the game from the app and the map follows Link while you play. Set a **target** and an

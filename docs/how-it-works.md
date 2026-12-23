@@ -29,6 +29,11 @@ Nothing taken from the game is in this repository.
 Placed actors are read from the 80 map sections (`Map/MainField/<A-J>-<1-8>_{Static,Dynamic}.smubin`, the DLC's
 copies first). Lynels come back after every Blood Moon, so they're shown but not tracked.
 
+Master Mode's own actors are placed next to the rest with the parameter `IsHardModeActor` (2,658 of them, all in the
+DLC's sections: 118 chests, 1 Lynel; most others are the logic tags that create them). The map data marks what comes
+from one with `hard` (`dlc.py`), and the server says per save whether those show and what the counts are
+(`mastermode.py`).
+
 ## Game files (`gamefiles.py`)
 
 - Savage Wind keeps the romfs extracted as plain files: `<data>/extracted/romfs`, DLC in `extracted/aoc1` (aoc2
@@ -41,7 +46,10 @@ copies first). Lynels come back after every Blood Moon, so they're shown but not
   (shrine subtitles `DungeonNNN_sub`; the 16 Champions' Ballad shrines are named only here), `ActorType/*`
   (`<actor>_Name`), `QuestMsg/QL_<quest>` (`_Name`, step texts), `StaticMsg/SpecialStatus` (armor effect names).
 - DLC: `aoc1/Map/MainField/Static.smubin` (adds the 16 DLC shrines), loose `_Static` / `_Dynamic` sections and
-  `aoc1/Pack/AocMainField.pack`.
+  `aoc1/Pack/AocMainField.pack` (`dlc.installed`: the DLC is there when this pack is).
+- The base game's files know much of the DLC too, so without the DLC these are left out (`dlc.py`): quests with an
+  `AocVersion` (18 in the adventure log), three chests whose tag waits for `HasAoCVer1`, and the armor on a shop's
+  `AoC_*` table (Granté's `AoC_Additional_Shop`, 19 pieces) plus the four Divine Helms.
 
 ## Map tiles (`maptiles.py`)
 
@@ -66,6 +74,9 @@ copies first). Lynels come back after every Blood Moon, so they're shown but not
 - Link: `PlayerSavePos` (3 floats), only when `PlayerSavePosMapType` is `MainField`. Play time:
   `PlayReport_PlayTime` (seconds).
 - Saves: `<data>/save/save_0/<slot>/game_data.sav` (slots 0-5, newest file wins).
+- Normal or Master Mode: `AoC_HardMode_Enabled` (1 = Master Mode) in `<slot>/caption.sav`, which has the same layout as
+  `game_data.sav` but only the few flags the load screen needs; `game_data.sav` doesn't have it. Either mode can be in
+  any slot. Missing or unreadable: a normal save.
 - Outfits: `IsGet_<actor>` per upgrade level (kept after selling); the inventory `PorchItem` (64-byte strings) with
   counts in `PorchItem_Value1`.
 

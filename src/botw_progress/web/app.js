@@ -465,6 +465,10 @@ function objName(cat, o) {
   return o.type ? t('name.typed', { name: one, type: tData(o.type) }) : one;
 }
 
+// Enemies and chests only Master Mode has (build_mapdata: hard) show and count when the server says so for this save:
+// Settings -> Master Mode, which follows the save's own mode unless switched on or off.
+const inThisGame = o => !o.hard || !!(state.progress && state.progress.master_items);
+
 // what tells a marker apart from another of its kind in the same spot: a chest's contents, else its height
 const stackNote = o => o.drop ? o.display_name || o.drop : t('stack.height', { h: Math.round(o.position.y) });
 
@@ -482,6 +486,7 @@ function popupRows(cat, o, done, found) {
   // how to get at it, from the game files (build_mapdata.chest_hint, ShrineSeals): only while it's still to do
   if (o.hint && !done) extra += `<div class="row hint">${esc(t('hint.chest.' + o.hint))}</div>`;
   if (o.seal && !done) extra += `<div class="row hint">${esc(t('hint.shrine.' + o.seal, { quest: o.seal_quest || '' }))}</div>`;
+  if (o.hard) extra += `<div class="row">${esc(t('pop.master'))}</div>`;
   if (o.necklace) extra += `<div class="row">${esc(t('pop.necklace', { items: o.necklace.join(t('list.sep')) }))}</div>`;
   // a dragon: the spring or lake it rises from, the parts it drops, and a tip
   if (o.drops) extra += (o.place ? `<div class="row">${esc(t('pop.dragonRises', { place: o.place }))}</div>` : '')
@@ -603,6 +608,7 @@ function render() {
     // the 13th memory is the one the twelve lead to: shown once they're all recalled, like in the game
     const twelve = cat.key === 'memory' && list.every((o, i) => o.last || flags[i]);
     list.forEach((o, i) => {
+      if (!inThisGame(o)) return;
       if (o.last && !twelve && !flags[i]) return;
       const isDone = !!flags[i];
       const isFound = !isDone && !!found[i];
@@ -993,6 +999,7 @@ function renderLiveStatus() {
 
 function renderLegend() {
   const done = state.progress ? state.progress.done : {};
+  const counts = state.progress ? state.progress.counts : {};
   const el = $('#legend');
   el.innerHTML = `<label class="check mystery" title="${esc(t('mystery.hint'))}"><input type="checkbox" id="mystery" ${state.mystery ? 'checked' : ''}>
     <span>${esc(t('mystery.toggle'))}</span></label>`;
@@ -1003,7 +1010,7 @@ function renderLegend() {
     for (const cat of CATS) {
       if (cat.service) continue;
       const d = done[cat.key] || [], f = found[cat.key] || [];
-      (state.data[cat.data] || []).forEach((o, i) => { if (!d[i] && !f[i]) left++; });
+      (state.data[cat.data] || []).forEach((o, i) => { if (inThisGame(o) && !d[i] && !f[i]) left++; });
     }
     const b = document.createElement('button');
     b.className = 'cat' + (state.off.has(UNK) ? ' off' : '');
@@ -1020,8 +1027,8 @@ function renderLegend() {
       el.insertAdjacentHTML('beforeend', `<h2>${esc(group)}</h2>`);
       if (cat.key === 'tower') el.appendChild(namesButton());   // first row of "Places"
     }
-    const total = (state.data[cat.data] || []).length;
-    const n = (done[cat.key] || []).filter(Boolean).length;
+    // (before a save is read: what there is, none of it done)
+    const [n, total] = counts[cat.key] || [0, (state.data[cat.data] || []).filter(inThisGame).length];
     const b = document.createElement('button');
     b.className = 'cat' + (state.off.has(cat.key) ? ' off' : '') + (total && n === total ? ' complete' : '');
     b.title = state.off.has(cat.key) ? t('legend.show') : t('legend.hide');
@@ -1422,7 +1429,9 @@ async function poll() {
     const s = await loadSlots();
     const slotNo = state.slot === 'latest' ? s.latest : Number(state.slot);
     const info = s.slots.find(x => x.slot === slotNo);
-    if (info && (info.mtime !== state.lastMtime || !state.progress || state.progress.slot !== slotNo)) await loadProgress();
+    // (the Master Mode setting, or a caption.sav written after the save, changes what shows without a new save)
+    if (info && (info.mtime !== state.lastMtime || !state.progress || state.progress.slot !== slotNo
+      || info.master_items !== state.progress.master_items)) await loadProgress();
     // background update of the map data (e.g. first start after an app update)
     if (s.job && s.job.upgrade) {
       if (s.job.running) setStatus(`${tMsg(s.job.message)} ${Math.round(s.job.progress * 100)}%`);
@@ -1728,6 +1737,9 @@ async function openSetup(firstRun) {
     if (!firstRun) getJSON('/api/lan').then(renderLan).catch(() => {});
     checkUpdate();
     renderLang(st.lang);
+    // (only the DLC has Master Mode: nothing to set without it)
+    $('#master-step').hidden = firstRun || !CATS.some(c => ((state.data || {})[c.data] || []).some(o => o.hard));
+    $('#master-sel').value = st.master_mode;
     selectFolder(st.install && st.install.ok ? st.install : (setup.candidates[0] || null));
     if (st.job.running) watchJob();
   } catch (e) {
@@ -1754,6 +1766,17 @@ $('#lang-sel').onchange = async e => {
   } catch (err) {
     $('#lang-msg').hidden = false;
     $('#lang-msg').textContent = tMsg(err.message);
+  }
+};
+
+$('#master-sel').onchange = async e => {
+  $('#master-msg').hidden = true;
+  try {
+    await post('/api/master-mode', { setting: e.target.value });
+    await loadProgress();
+  } catch (err) {
+    $('#master-msg').hidden = false;
+    $('#master-msg').textContent = tMsg(err.message);
   }
 };
 

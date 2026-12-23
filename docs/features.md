@@ -45,6 +45,13 @@ no type, name or chest contents, all under one "Undiscovered" filter. A **?** ne
 
 ![Spoiler-free mode: everything not found yet is a ?](screenshots/spoiler_free.webp)
 
+**Master Mode:** the chests and enemies only Master Mode has (118 chests and a Lynel) follow the save you're viewing. A
+normal save doesn't show or count them; a Master Mode one does, and their popup says *Only in Master Mode*. **⚙** →
+*Master Mode* → *Show Master Mode items* changes that: *Auto* (the save's own mode), *On* or *Off*. Your phone shows
+what the PC is set to.
+
+![A Master Mode save: the popup of a chest only Master Mode has, and the chest count with them](screenshots/master_mode.webp)
+
 **My markers:** mark spots of your own (a farming spot, a puzzle to come back to). Click *Add a marker* under *My
 markers* at the bottom of the legend, then click the map where it goes (Esc cancels); or right-click the map there and
 choose *Add a marker*. Give it a title, a note if you like, a color and an icon (star, mushroom, plant, animal, ore,
@@ -60,7 +67,7 @@ allow it (see [On your phone](#on-your-phone)).
 
 ![Quests tab: what's left to do, with the quest giver](screenshots/quests.webp)
 
-The **Quests** tab lists the 152 adventure-log quests (Main Quests, Side Quests, Shrine Quests, with the DLC's) with
+The **Quests** tab lists the 152 adventure-log quests (Main Quests, Side Quests, Shrine Quests, 18 of them the DLC's) with
 their status (in progress, not started, not available yet, done), the quest giver and region, and the adventure log
 text of the step you're on. "Show on map" jumps to where the quest wants you to go, and active quest targets can be
 shown on the map (gold). "Where to start quests" puts a blue **!** where the quest giver stands.
@@ -78,6 +85,12 @@ level (★) you have, and how to get the rest: the shopkeeper and town that sell
 chest or shrine it's in, or the quest or amiibo that gives it. "Show on map" marks the shop or chest. For upgrades
 it shows what each Great Fairy level takes, with how many of each material you carry. Shops, chests and upgrade
 materials come from your own game files; quest and amiibo rewards from a short hand-written list.
+
+## With or without the DLC
+
+There's nothing to set: the app shows the DLC's shrines, chests, quests and armor when your game files have the DLC, and
+leaves them out of the lists and counts when they don't (120 shrines, 134 quests and 84 armor pieces are left). If you
+add the DLC later, use **⚙** → *Rebuild map data*.
 
 ## Live position, target and teleport
 
@@ -105,9 +118,10 @@ on your network can then change your markers; settings, Play, teleport and every
 ## Settings
 
 **⚙** at the top of the panel changes the game folder and the language, and has *Open in browser*, the phone view, the
-live position and the update check. *Rebuild map data* builds the map, names, quests and outfits again from your game
-files (a minute or two), for example after they changed; your saves and your own markers stay as they are. Close the
-window to stop the app; opening the exe again while it runs brings the window to the front.
+live position, the update check and whether to show Master Mode's items. *Rebuild map data* builds the map, names,
+quests and outfits again from your game files (a minute or two), for example after they changed; your saves and your
+own markers stay as they are. Close the window to stop the app; opening the exe again while it runs brings the window
+to the front.
 
 ### Languages
 

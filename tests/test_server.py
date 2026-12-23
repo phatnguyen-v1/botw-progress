@@ -58,7 +58,16 @@ def test_the_switch_lets_other_devices_save_markers():
 
 
 @pytest.mark.parametrize(
-    'path', ['/api/setup/rebuild', '/api/setup/apply', '/api/game/start', '/api/teleport', '/api/lan', '/api/quit']
+    'path',
+    [
+        '/api/setup/rebuild',
+        '/api/setup/apply',
+        '/api/game/start',
+        '/api/teleport',
+        '/api/lan',
+        '/api/master-mode',
+        '/api/quit',
+    ],
 )
 def test_the_switch_opens_nothing_but_markers(path):
     assert not post_allowed(path, remote=True, cfg=ON)

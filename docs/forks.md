@@ -55,6 +55,9 @@ of positions, names or flag hashes in the source; **user file** = a file the use
   cover it, and *Set as target* on each row of a stacked list.
 - **Teleport** that lifts Link 2 m above the spot (a target in the ground makes him fall), warns not to use it while
   riding or in a cutscene, and is refused for other devices by the server.
+- **Without the DLC, its quests and armor are left out.** The marks used (`AocVersion` on quests, the `AoC_*` shop table
+  for armor) are the ones [hyrule-progress](https://github.com/coenraadhuman/hyrule-progress) found; the code is this
+  app's own.
 - **My markers** (upstream issue #11): your own spots with a title, a note, a color and an icon, kept in
   `markers.json` (your data, not the game's), with their own switch in the legend. Not from a fork.
 
