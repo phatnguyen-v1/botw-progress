@@ -1,5 +1,17 @@
 # Changelog
 
+## [1.2.0](https://github.com/phatnguyen-v1/botw-progress/compare/v1.1.0...v1.2.0) (2026-12-23)
+
+### Features
+
+* Master Mode's chests and enemies follow the save you view ([d63c0cd](https://github.com/phatnguyen-v1/botw-progress/commit/d63c0cd9041b7125e9ae312c3ad2ad75a2fd9364))
+
+### Bug Fixes
+
+* leave the DLC's quests, armor and chests out without the DLC ([c6fbe3b](https://github.com/phatnguyen-v1/botw-progress/commit/c6fbe3be9fb87320bbf5f841f178a62d3ac623d5))
+* no error while rebuilt map data loads ([6534867](https://github.com/phatnguyen-v1/botw-progress/commit/6534867f5ab37fbfb79a3169c89649e4a177bbfe))
+* the Master Mode setting is readable in a narrow window ([8369580](https://github.com/phatnguyen-v1/botw-progress/commit/8369580d8d89dd77fdd342ebc349f07117635fda))
+
 ## [1.1.0](https://github.com/phatnguyen-v1/botw-progress/compare/v1.0.1...v1.1.0) (2026-12-17)
 
 ### Features
