@@ -1,5 +1,16 @@
 # Changelog
 
+## [1.3.0](https://github.com/phatnguyen-v1/botw-progress/compare/v1.2.0...v1.3.0) (2026-12-31)
+
+### Features
+
+* map options as a Map view box with two switches ([0f2692c](https://github.com/phatnguyen-v1/botw-progress/commit/0f2692c9a0f0ea4cd5f849f5df971728cf639cfa))
+* regions without their Sheikah Tower as the game's blueprint, if you like ([c2c585c](https://github.com/phatnguyen-v1/botw-progress/commit/c2c585cb81fe6fff42fc7d39a4508c111ee4c3c0))
+
+### Documentation
+
+* thank coenraadhuman for the blueprint idea ([4813ea7](https://github.com/phatnguyen-v1/botw-progress/commit/4813ea714ddc4a26b8b9507977aa60afc6c684fb))
+
 ## [1.2.0](https://github.com/phatnguyen-v1/botw-progress/compare/v1.1.0...v1.2.0) (2026-12-23)
 
 ### Features
