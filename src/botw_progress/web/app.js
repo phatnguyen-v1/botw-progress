@@ -172,6 +172,9 @@ const state = {
   qsecrets: store.get('qsecrets', false),   // hidden quest goals: spoilers, off until asked for
   // Spoiler-free: everything not found yet is a plain "?" (no type, name or Korok route), see render()
   mystery: store.get('mystery', false),
+  // Regions without their Sheikah Tower as the game's blueprint, see syncReveal()
+  reveal: store.get('reveal', false),
+  covered: {},       // map tile 'col-row' not uncovered whole: the bits of its towers that are on (/api/reveal)
   quests: null,      // definitions from /data/quests.json
   openQuest: null,
   omode: store.get('omode', 'missing'),
@@ -207,7 +210,18 @@ const overlays = {};
 // pieces is a layer whose native zoom is log2(n): there a 125 px tile is one piece, and the rows start n tiles down.
 const GameTiles = L.TileLayer.extend({
   // ?v=: a new URL after the tiles are redrawn, so the browser doesn't keep showing cached old tiles
-  getTileUrl(c) { return `/assets/tiles/${this.options.layerName}/${this.options.lod}/${c.x}-${c.y - this.options.pieces}.webp?v=${state.tileStamp}`; },
+  getTileUrl(c) {
+    const { layerName, lod, pieces: n } = this.options, y = c.y - n;
+    const bits = state.covered[`${Math.floor(c.x / n)}-${Math.floor(y / n)}`];
+    return `/assets/tiles/${bits === undefined ? `${layerName}/${lod}` : `reveal/${lod}/${bits}`}/${c.x}-${y}.webp?v=${state.tileStamp}`;
+  },
+  // Tiles whose picture changed get it in place: the old one stays until the new one is there, no flicker
+  refresh() {
+    for (const { el, coords } of Object.values(this._tiles)) {
+      const url = this.getTileUrl(coords);
+      if (el.getAttribute('src') !== url) el.src = url;
+    }
+  },
 });
 // Each more detailed level is added on top from its zoom on: the 840 px tiles where the 300 px ones get blurry,
 // the 3000 px pieces where the 840 px ones do (840 px per 125 units is sharp up to zoom log2(840 / 125) = 2.75).
@@ -239,6 +253,41 @@ function gameTileLayer(name, meta) {
   return group;
 }
 map.on('zoomend', () => { const o = overlays[state.layer]; if (o && o.syncDetail) o.syncDetail(); });
+// ---------- unexplored regions as the blueprint (off by default) ----------
+// The game has each tile ready for every set of towers; the app draws the ones this save needs (towerreveal.py) and
+// says which tiles to show instead of the whole ones. Nothing is asked for or drawn while the setting is off.
+const REVEAL_POLL_MS = 500;
+let revealTimer = null, revealRun = 0, revealShown = false, revealNote = '';
+function showReveal(covered, note = '') {
+  state.covered = covered;
+  revealShown = true;
+  setRevealNote(note);
+  map.getContainer().classList.remove('reveal-wait');
+  for (const o of Object.values(overlays)) o.eachLayer(l => l.refresh());
+}
+function setRevealNote(note) {
+  revealNote = note;
+  const el = $('#reveal-note');
+  if (el) el.textContent = note || t('reveal.what');
+}
+async function syncReveal() {
+  clearTimeout(revealTimer);
+  const run = ++revealRun;   // a newer call (another save, the switch) makes this one's answer worthless
+  if (!state.reveal) { showReveal({}); return; }
+  try {
+    const r = await getJSON('/api/reveal?slot=' + encodeURIComponent(state.slot));
+    if (run !== revealRun) return;
+    if (r.ready) { showReveal(r.tiles); return; }
+    setRevealNote(t('reveal.drawing', { pct: Math.round(r.progress * 100) }));
+    // the page just opened: no map yet rather than a glimpse of all of it
+    map.getContainer().classList.toggle('reveal-wait', !revealShown);
+    revealTimer = setTimeout(syncReveal, REVEAL_POLL_MS);
+  } catch (e) {
+    if (run !== revealRun) return;
+    if (e instanceof TypeError) revealTimer = setTimeout(syncReveal, POLL_MS);   // the app isn't running: keep the map as it is
+    else showReveal({}, t('reveal.error', { error: tMsg(e.message) }));
+  }
+}
 async function setupBaseMaps() {
   let meta = null;
   try { meta = await getJSON('/assets/tiles/meta.json'); } catch {}
@@ -997,12 +1046,20 @@ function renderLiveStatus() {
   if (typeof renderGame === 'function') renderGame();
 }
 
+// A display setting at the top of the legend: icon, name, a line saying what it does, and a switch
+function viewSwitch(id, icon, note) {
+  return `<label class="view-opt" title="${esc(t(`${id}.hint`))}">${icon}<span><b>${esc(t(`${id}.name`))}</b>
+    <small id="${id}-note" role="status">${esc(note)}</small></span>
+    <input type="checkbox" role="switch" id="${id}" ${state[id] ? 'checked' : ''}></label>`;
+}
+const REVEAL_ICON = `<svg class="view-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6l6-2.5v14.5L3 20.5zM9 3.5l6 2.5v14.5L9 18z" fill="currentColor" fill-opacity=".25"/>
+  <path d="M3 6l6-2.5L15 6l6-2.5v14.5L15 20.5 9 18l-6 2.5zM9 3.5V18M15 6v14.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>`;
 function renderLegend() {
   const done = state.progress ? state.progress.done : {};
   const counts = state.progress ? state.progress.counts : {};
   const el = $('#legend');
-  el.innerHTML = `<label class="check mystery" title="${esc(t('mystery.hint'))}"><input type="checkbox" id="mystery" ${state.mystery ? 'checked' : ''}>
-    <span>${esc(t('mystery.toggle'))}</span></label>`;
+  el.innerHTML = `<h2>${esc(t('view.title'))}</h2><div class="view-opts">${viewSwitch('reveal', REVEAL_ICON, revealNote || t('reveal.what'))}
+    ${viewSwitch('mystery', '<span class="unk-ico">?</span>', t('mystery.what'))}</div>`;
   el.querySelector('#mystery').onchange = e => { state.mystery = e.target.checked; store.set('mystery', state.mystery); renderLegend(); render(); };
   if (state.mystery) {
     const found = (state.progress && state.progress.found) || {};
@@ -1020,6 +1077,11 @@ function renderLegend() {
     el.appendChild(b);
     el.insertAdjacentHTML('beforeend', `<p class="mystery-note">${esc(t('mystery.note'))}</p>`);
   }
+  el.querySelector('#reveal').onchange = e => {
+    state.reveal = e.target.checked; store.set('reveal', state.reveal);
+    revealShown = true;   // the map is on screen already: it stays while the blueprint is drawn
+    syncReveal();
+  };
   let group = null;
   for (const cat of CATS) {
     if (cat.group !== group) {
@@ -1421,6 +1483,7 @@ async function loadProgress() {
   state.lastMtime = p.mtime;
   renderSummary(); renderLegend(); render(); renderQuests(); renderQuestTargets(); renderOutfits();
   setStatus(t('status.live', { n: p.slot, time: new Date(p.mtime * 1000).toLocaleTimeString(LOCALE) }), 'live');
+  if (state.reveal) syncReveal();
 }
 
 async function poll() {
@@ -1908,6 +1971,7 @@ addEventListener('keydown', e => { if (e.key === 'Escape' && isMini()) setMini(f
     try { state.quests = (await getJSON('/data/quests.json')).quests; } catch { state.quests = null; }
     try { const o = await getJSON('/data/outfits.json'); state.outfits = o.sets; state.outfitStamp = o.built || 0; } catch { state.outfits = null; }
     setTab(state.tab);
+    if (state.reveal) await syncReveal();   // before the first tiles are asked for
     setLayer(state.layer);
     await loadMine();
     renderLegend(); renderSummary();

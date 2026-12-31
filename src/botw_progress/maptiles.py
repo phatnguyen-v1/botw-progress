@@ -148,6 +148,8 @@ TILES_VERSION = 2  # 2: the 3000 px level (00), cut into pieces
 # detail level folder -> file prefix: MapTex = 3000 px, MapTex1 = 840 px, MapTex2 = 300 px, MapTex3 = 135 px
 LOD_PREFIX = {'00': 'MapTex', '01': 'MapTex1', '02': 'MapTex2', '03': 'MapTex3'}
 COLS = 'ZABCDEFGHIJK'  # Z is the westmost column
+TILE_WORLD, ORIGIN = 1000, (-6000, -5000)  # a tile's side and the map's north-west corner (x, z), in world units
+LODS = ('02', '01', '00')  # the levels the app draws, the quick ones first
 # Levels cut into n x n pieces: a whole 3000 px tile is 36 MB in the browser once decoded; 750 px pieces load
 # only where you look. Piece (i, j) of tile (col, row) is <col * n + i>-<row * n + j>.webp.
 PIECES = {'00': 4}
@@ -160,6 +162,11 @@ WEBP_METHOD = {'00': 2}
 def _pieces(lod, col, row):
     n = PIECES.get(lod, 1)
     return [(i, j, f'{col * n + i}-{row * n + j}.webp') for j in range(n) for i in range(n)]
+
+
+def drawn(dest_dir, lod, col, row):
+    """Is this tile (all its pieces) there already?"""
+    return all((dest_dir / name).is_file() for _, _, name in _pieces(lod, col, row))
 
 
 def draw_tile(src, dest_dir, lod, col, row):
@@ -190,36 +197,11 @@ def _workers():
     return max(1, min(os.cpu_count() or 1, 8))
 
 
-def build_tiles(romfs, out_dir, lods=('02', '01', '00'), progress=None, workers=None):
-    """Decode the map tiles to out_dir/surface/<lod>/<x>-<y>.webp. Returns the number of tiles.
-
-    UI/MapTex/MainField/<prefix>_<C>-<R>.sbmaptex: column letter Z, A-K (x -6000..6000), row 0-9 (z -5000..5000).
-    The file without a suffix is the fully revealed map; `_0` is the unexplored blueprint and the numbered
-    ones are partly revealed versions (bit masks of tower regions). Tiles are drawn in parallel processes (the
-    Yaz0 and the tile decoding are Python), the cheap levels first; tiles already there are kept.
-    """
-    import json
-    import shutil
-    import time
+def draw_tiles(todo, report, workers=None):
+    """draw_tile for each of `todo` (its arguments), in parallel processes: the Yaz0 and the tile decoding are Python.
+    Their folders must exist. `report` gets the fraction done and a message."""
     from pathlib import Path
 
-    out_dir = Path(out_dir)
-    report = progress or (lambda f, m: None)
-    try:
-        old = json.loads((out_dir / 'meta.json').read_text(encoding='utf-8')).get('version')
-    except OSError, ValueError:
-        old = TILES_VERSION
-    if old != TILES_VERSION:
-        shutil.rmtree(out_dir, ignore_errors=True)
-    todo = []
-    for lod in lods:
-        dest_dir = out_dir / 'surface' / lod
-        dest_dir.mkdir(parents=True, exist_ok=True)
-        for col in range(12):
-            for row in range(10):
-                src = romfs.path(f'UI/MapTex/MainField/{LOD_PREFIX[lod]}_{COLS[col]}-{row}.sbmaptex', dlc=False)
-                if src and not all((dest_dir / name).is_file() for _, _, name in _pieces(lod, col, row)):
-                    todo.append((str(src), str(dest_dir), lod, col, row))
     total = sum(LOD_COST[t[2]] for t in todo) or 1
     done: list[float] = [0, 0]  # cost of the tiles drawn, tiles drawn
 
@@ -243,9 +225,42 @@ def build_tiles(romfs, out_dir, lods=('02', '01', '00'), progress=None, workers=
             rest = []
         except (OSError, BrokenProcessPool) as e:  # no worker processes here: draw what's left in this one
             print(f'Map tiles: parallel drawing failed ({e}), drawing one by one', file=sys.stderr)
-            rest = [t for t in todo if not all((Path(t[1]) / name).is_file() for _, _, name in _pieces(*t[2:]))]
+            rest = [t for t in todo if not drawn(Path(t[1]), *t[2:])]
     for t in rest:
         finished(draw_tile(*t))
+
+
+def build_tiles(romfs, out_dir, lods=LODS, progress=None, workers=None):
+    """Decode the map tiles to out_dir/surface/<lod>/<x>-<y>.webp. Returns the number of tiles.
+
+    UI/MapTex/MainField/<prefix>_<C>-<R>.sbmaptex: column letter Z, A-K (x -6000..6000), row 0-9 (z -5000..5000).
+    The file without a suffix is the fully revealed map; `_0` is the unexplored blueprint and the numbered
+    ones are partly revealed versions (bit masks of tower regions). They are for towerreveal. The cheap levels are drawn
+    first; tiles already there are kept.
+    """
+    import json
+    import shutil
+    import time
+    from pathlib import Path
+
+    out_dir = Path(out_dir)
+    report = progress or (lambda f, m: None)
+    try:
+        old = json.loads((out_dir / 'meta.json').read_text(encoding='utf-8')).get('version')
+    except OSError, ValueError:
+        old = TILES_VERSION
+    if old != TILES_VERSION:
+        shutil.rmtree(out_dir, ignore_errors=True)
+    todo = []
+    for lod in lods:
+        dest_dir = out_dir / 'surface' / lod
+        dest_dir.mkdir(parents=True, exist_ok=True)
+        for col in range(12):
+            for row in range(10):
+                src = romfs.path(f'UI/MapTex/MainField/{LOD_PREFIX[lod]}_{COLS[col]}-{row}.sbmaptex', dlc=False)
+                if src and not drawn(dest_dir, lod, col, row):
+                    todo.append((str(src), str(dest_dir), lod, col, row))
+    draw_tiles(todo, report, workers)
     (out_dir / 'meta.json').write_text(
         json.dumps(
             {
@@ -257,8 +272,8 @@ def build_tiles(romfs, out_dir, lods=('02', '01', '00'), progress=None, workers=
                 'pieces': {lod: PIECES.get(lod, 1) for lod in lods},
                 'cols': 12,
                 'rows': 10,
-                'tile_world': 1000,
-                'origin': [-6000, -5000],
+                'tile_world': TILE_WORLD,
+                'origin': list(ORIGIN),
                 'layers': list(LAYERS),
             }
         )

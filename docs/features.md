@@ -40,10 +40,19 @@ the game files.
 **Stacked markers:** where markers sit on top of each other (a chest on a Korok's rock, a quest next to a shrine),
 a click opens one list of all of them.
 
-**Spoiler-free mode** (checkbox at the top of the legend) shows everything you haven't found yet as a plain **?**:
+**Spoiler-free mode** (under *Map view* at the top of the legend) shows everything you haven't found yet as a plain **?**:
 no type, name or chest contents, all under one "Undiscovered" filter. A **?** never matches a search.
 
 ![Spoiler-free mode: everything not found yet is a ?](screenshots/spoiler_free.webp)
+
+**Unexplored regions** (off by default): turn on *Unexplored regions* under *Map view* at the top of the legend
+and every region whose Sheikah Tower isn't activated in the save you're viewing shows the game's blueprint, as on the
+Sheikah Slate. Activate a tower, and its region appears the next time the game saves. Only the map's picture changes:
+markers, place names and search stay as they are (for those, see spoiler-free mode). Each device has its own setting.
+The first time, the app draws the blueprint from your game files (17 seconds on a PC with 12 threads, longer on a slower
+one); after that only what a new tower changes, a few seconds.
+
+![Regions without their Sheikah Tower as the game's blueprint, the ones around three activated towers in full](screenshots/tower_reveal.webp)
 
 **Master Mode:** the chests and enemies only Master Mode has (118 chests and a Lynel) follow the save you're viewing. A
 normal save doesn't show or count them; a Master Mode one does, and their popup says *Only in Master Mode*. **⚙** →

@@ -18,6 +18,7 @@ it shows is read from your own game files, in your game's language. It's the sis
 - **Quests:** all 152 (134 without the DLC), with their status, the adventure log text and where to go next.
 - **Outfits:** every armor piece, where to buy or find it, and what upgrading takes.
 - **Spoiler-free mode:** everything not found yet is a plain **?**.
+- **Unexplored regions:** if you like, regions whose Sheikah Tower isn't activated show the game's blueprint.
 - **Master Mode:** its extra chests and enemies show and count when the save is a Master Mode one, or always or never
   if you prefer.
 - **My markers:** mark your own spots on the map (*Add a marker* in the legend), with a title, a note, a color and an
@@ -71,3 +72,5 @@ are in `%LOCALAPPDATA%\BotWProgressMap` (Linux: `~/.local/share/BotWProgressMap`
   own markers, also from other devices; a rebuild button; far less CPU while the map is open; uv, Ruff, ty, pytest and
   habit-hooks; one build for Windows, Linux (with AppImages) and macOS; and releases with a changelog. The
   [changelog](CHANGELOG.md) and [Forks](docs/forks.md#changes-since-041) have the details.
+  Showing regions without their tower as the game's blueprint is also their idea, from
+  [hyrule-progress](https://github.com/coenraadhuman/hyrule-progress); the code is this app's own.

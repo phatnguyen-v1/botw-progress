@@ -31,7 +31,7 @@ from pathlib import Path
 from typing import Any
 from urllib.parse import parse_qs, urlparse
 
-from . import gamelang, mastermode, savefile, usermarkers
+from . import gamefiles, gamelang, mastermode, savefile, towerreveal, usermarkers
 from .filecache import FileCache
 from .lanaddr import lan_address
 from .paths import (
@@ -50,6 +50,7 @@ from .paths import (
     WEB,
     WINDOWS,
 )
+from .towerreveal import TowerReveal
 
 APP_ID = 'botw-progress-map'
 # The types of the files the page loads, fixed here instead of guessed: mimetypes asks the Windows registry,
@@ -740,6 +741,7 @@ class State:
         self.cache = {}
         self.save_infos = FileCache(savefile.save_info)  # slot list: polled every few seconds
         self.modes = FileCache(mastermode.read)
+        self.tower_reveal = TowerReveal(ASSETS / 'tiles')
         self.job: dict[str, Any] = {'running': False, 'progress': 0.0, 'message': '', 'error': None, 'done': False}
         port = self.cfg.get('savagewind_control_port', LIVE_PORT)
         self.live = LiveGame(port if isinstance(port, int) and 0 < port < 65536 else LIVE_PORT)
@@ -883,6 +885,7 @@ class State:
             'omode',
             'oopen',
             'mystery',
+            'reveal',
             'updateSkip',
             'live',
             'mineOff',
@@ -1030,6 +1033,14 @@ class State:
             'master_items': shown,
             'counts': mastermode.counts(map_data or {}, result['done'], shown),
         }
+
+    def reveal(self, slot):
+        """The map tiles for the towers this save has activated (TowerReveal.status). Asked for only while the page's
+        setting is on."""
+        result, map_data = self._parsed(slot)
+        on = towerreveal.active(map_data or {}, result['done']['tower'])
+        romfs = gamefiles.Romfs(Path((self.install or {}).get('path') or '') / 'extracted')
+        return self.tower_reveal.status(romfs, on, may_draw=not self.job['running'])
 
     def _parsed(self, slot):
         """(the slot's parsed save, the map data it was parsed with). The done lists follow that map data item by item,
@@ -1545,7 +1556,7 @@ def make_handler(state, server_ref, remote=False):
                     self.send_json({'view': Ui.view, 'window': Ui.window is not None})
                 elif p == '/api/setup':
                     self.send_json(state.setup_status(with_candidates=q.get('scan', ['0'])[0] == '1'))
-                elif p in ('/api/slots', '/api/progress') and not state.ready():
+                elif p in ('/api/slots', '/api/progress', '/api/reveal') and not state.ready():
                     self.send_json({'error': 'setup required', 'setup': True}, 409)
                 elif p == '/api/live':  # Link's position right now (Savage Wind's control port, `pos` only)
                     self.send_json(state.live.status())
@@ -1560,13 +1571,13 @@ def make_handler(state, server_ref, remote=False):
                             'job': state.job,
                         }
                     )
-                elif p == '/api/progress':
+                elif p in ('/api/progress', '/api/reveal'):
                     slot = q.get('slot', [''])[0]
                     slot = state.latest_slot() if slot in ('', 'latest') else int(slot)
                     if slot is None:
                         self.send_json({'error': 'no readable save yet'}, 404)
                     else:
-                        self.send_json(state.progress(slot))
+                        self.send_json(state.reveal(slot) if p == '/api/reveal' else state.progress(slot))
                 elif p == '/data/map_data.json':
                     self.send_file(ASSETS / 'map_data.json', cache=True)
                 elif p == '/data/quests.json':
@@ -1596,6 +1607,7 @@ def make_handler(state, server_ref, remote=False):
                     '/api/setup',
                     '/api/slots',
                     '/api/progress',
+                    '/api/reveal',
                     '/api/prefs',
                     '/api/i18n',
                     '/api/live',

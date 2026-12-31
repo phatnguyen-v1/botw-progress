@@ -1,4 +1,5 @@
-"""State.slots and State.progress: what the page gets of a save, with the Master Mode setting and across a rebuild."""
+"""State.slots, State.progress and State.reveal: what the page gets of a save, with the Master Mode setting and across
+a rebuild."""
 
 import json
 import struct
@@ -113,3 +114,52 @@ def test_a_request_while_the_rebuilt_data_loads_gets_the_data_from_before(played
 
     assert during == [[0, 1], [0, 1]]  # map data loaded, quests loaded
     assert chests(played) == [0, 2]
+
+
+class AskedFor:
+    """In place of TowerReveal: the game files, the towers and the leave to draw it was asked with."""
+
+    def __init__(self):
+        self.asked = []
+
+    def status(self, romfs, on, may_draw):
+        self.asked.append((romfs.base, on, may_draw))
+        return {'ready': True, 'tiles': {}}
+
+
+@pytest.fixture
+def revealed(played, tmp_path):
+    """`played` with two towers, the second (MapTower_03) activated in the save, and what its reveal asks for."""
+    on = savefile.crc('MapTower_03')
+    save_file(tmp_path / '3' / 'game_data.sav', sorted([*((i, 0) for i in range(1, 1200)), (on, 1)]))
+    played.map_data = {
+        'treasure_chests': [],
+        'towers': [{'completion_hash': savefile.crc('MapTower_01')}, {'completion_hash': on}],
+    }
+    played.install, played.job = {'path': str(tmp_path / 'game')}, {'running': False}
+    played.tower_reveal = AskedFor()
+    return played
+
+
+@pytest.mark.parametrize('running', [False, True])
+def test_the_reveal_is_for_the_towers_the_save_has_activated(revealed, tmp_path, running):
+    revealed.job = {'running': running}
+
+    assert revealed.reveal(3) == {'ready': True, 'tiles': {}}
+    assert revealed.tower_reveal.asked == [(tmp_path / 'game' / 'extracted' / 'romfs', 1 << 2, not running)]
+
+
+def test_a_reveal_across_a_rebuild_goes_with_the_data_the_save_was_read_with(revealed, monkeypatch):
+    parsed, now = revealed._parsed, revealed.map_data
+
+    def parsed_with_other_data(slot):
+        revealed.map_data = {'towers': now['towers'][::-1]}
+        try:
+            return parsed(slot)
+        finally:
+            revealed.map_data = now
+
+    monkeypatch.setattr(revealed, '_parsed', parsed_with_other_data)
+    revealed.reveal(3)
+
+    assert [on for _, on, _ in revealed.tower_reveal.asked] == [1 << 2]
