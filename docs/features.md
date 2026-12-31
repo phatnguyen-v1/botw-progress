@@ -40,12 +40,12 @@ the game files.
 **Stacked markers:** where markers sit on top of each other (a chest on a Korok's rock, a quest next to a shrine),
 a click opens one list of all of them.
 
-**Spoiler-free mode** (checkbox at the top of the legend) shows everything you haven't found yet as a plain **?**:
+**Spoiler-free mode** (under *Map view* at the top of the legend) shows everything you haven't found yet as a plain **?**:
 no type, name or chest contents, all under one "Undiscovered" filter. A **?** never matches a search.
 
 ![Spoiler-free mode: everything not found yet is a ?](screenshots/spoiler_free.webp)
 
-**Unexplored regions** (off by default): tick *Unexplored regions as the game's blueprint* near the top of the legend
+**Unexplored regions** (off by default): turn on *Unexplored regions* under *Map view* at the top of the legend
 and every region whose Sheikah Tower isn't activated in the save you're viewing shows the game's blueprint, as on the
 Sheikah Slate. Activate a tower, and its region appears the next time the game saves. Only the map's picture changes:
 markers, place names and search stay as they are (for those, see spoiler-free mode). Each device has its own setting.

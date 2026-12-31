@@ -268,7 +268,7 @@ function showReveal(covered, note = '') {
 function setRevealNote(note) {
   revealNote = note;
   const el = $('#reveal-note');
-  if (el) { el.textContent = note; el.hidden = !note; }
+  if (el) el.textContent = note || t('reveal.what');
 }
 async function syncReveal() {
   clearTimeout(revealTimer);
@@ -1046,12 +1046,20 @@ function renderLiveStatus() {
   if (typeof renderGame === 'function') renderGame();
 }
 
+// A display setting at the top of the legend: icon, name, a line saying what it does, and a switch
+function viewSwitch(id, icon, note) {
+  return `<label class="view-opt" title="${esc(t(`${id}.hint`))}">${icon}<span><b>${esc(t(`${id}.name`))}</b>
+    <small id="${id}-note" role="status">${esc(note)}</small></span>
+    <input type="checkbox" role="switch" id="${id}" ${state[id] ? 'checked' : ''}></label>`;
+}
+const REVEAL_ICON = `<svg class="view-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6l6-2.5v14.5L3 20.5zM9 3.5l6 2.5v14.5L9 18z" fill="currentColor" fill-opacity=".25"/>
+  <path d="M3 6l6-2.5L15 6l6-2.5v14.5L15 20.5 9 18l-6 2.5zM9 3.5V18M15 6v14.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>`;
 function renderLegend() {
   const done = state.progress ? state.progress.done : {};
   const counts = state.progress ? state.progress.counts : {};
   const el = $('#legend');
-  el.innerHTML = `<label class="check mystery" title="${esc(t('mystery.hint'))}"><input type="checkbox" id="mystery" ${state.mystery ? 'checked' : ''}>
-    <span>${esc(t('mystery.toggle'))}</span></label>`;
+  el.innerHTML = `<h2>${esc(t('view.title'))}</h2><div class="view-opts">${viewSwitch('reveal', REVEAL_ICON, revealNote || t('reveal.what'))}
+    ${viewSwitch('mystery', '<span class="unk-ico">?</span>', t('mystery.what'))}</div>`;
   el.querySelector('#mystery').onchange = e => { state.mystery = e.target.checked; store.set('mystery', state.mystery); renderLegend(); render(); };
   if (state.mystery) {
     const found = (state.progress && state.progress.found) || {};
@@ -1069,9 +1077,11 @@ function renderLegend() {
     el.appendChild(b);
     el.insertAdjacentHTML('beforeend', `<p class="mystery-note">${esc(t('mystery.note'))}</p>`);
   }
-  el.insertAdjacentHTML('beforeend', `<label class="check mystery" title="${esc(t('reveal.hint'))}"><input type="checkbox" id="reveal" ${state.reveal ? 'checked' : ''}>
-    <span>${esc(t('reveal.toggle'))}</span></label><p id="reveal-note" class="mystery-note" role="status" ${revealNote ? '' : 'hidden'}>${esc(revealNote)}</p>`);
-  el.querySelector('#reveal').onchange = e => { state.reveal = e.target.checked; store.set('reveal', state.reveal); syncReveal(); };
+  el.querySelector('#reveal').onchange = e => {
+    state.reveal = e.target.checked; store.set('reveal', state.reveal);
+    revealShown = true;   // the map is on screen already: it stays while the blueprint is drawn
+    syncReveal();
+  };
   let group = null;
   for (const cat of CATS) {
     if (cat.group !== group) {
