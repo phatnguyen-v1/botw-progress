@@ -72,3 +72,5 @@ are in `%LOCALAPPDATA%\BotWProgressMap` (Linux: `~/.local/share/BotWProgressMap`
   own markers, also from other devices; a rebuild button; far less CPU while the map is open; uv, Ruff, ty, pytest and
   habit-hooks; one build for Windows, Linux (with AppImages) and macOS; and releases with a changelog. The
   [changelog](CHANGELOG.md) and [Forks](docs/forks.md#changes-since-041) have the details.
+  Showing regions without their tower as the game's blueprint is also their idea, from
+  [hyrule-progress](https://github.com/coenraadhuman/hyrule-progress); the code is this app's own.
